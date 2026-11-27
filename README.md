@@ -1,30 +1,29 @@
-# Anime Voice Studio
+# Anime Video Studio
 
-Original English anime-style female voice design, using Qwen3-TTS VoiceDesign rather than generic stock voices. No paid speech API. The model and third-party components retain their own licenses.
+A browser-based English anime-style narration and talking-character editor. This is an original project inspired by the general Yukkuri presentation format, not an official Yukkuri Movie Maker or AquesTalk product. No AquesTalk binaries, voice recordings or Touhou character artwork are included.
 
-## Cloudflare / existing website
+## Main studio
 
-Deploy the static `index.html` and `app.js` together at a path such as `/anime-tts/` on your existing Cloudflare-hosted site. GitHub Pages is optional, not required. The website hosts the UI only. The experimental browser engine downloads the model from Hugging Face and runs it on the visitor's device via WebGPU; it does not run inference on Cloudflare Workers.
+Open `index.html` through HTTPS. Generate synthetic English speech, choose a voice preset (Cute, Soft, Classic robotic), adjust pitch, rate and expression, preview the speech, and export WAV or MP3. The lightweight eSpeak NG speech engine runs locally in the browser. It creates a stylized robotic voice, not a clone of any particular voice.
 
-The browser implementation uses the public Vox engine, pinned to commit 4314095151428f029c5bac36916508a1166a7518. It requires a capable WebGPU browser and substantial memory, and may not work on iPad/Safari. The upstream browser engine is experimental; real model inference has not been verified here. First download can require several GB, and cache may be evicted. Output is WAV. The seed is a reproducibility aid, not a guarantee that different text will have an identical voice.
+Choose the original Luna or Mika character, select position and size, optionally load a background video, and play a synchronized preview. Mouth movement is derived from the synthesized PCM amplitude; blinking is procedural. Word captions use the speech engine's timing events. This is not phoneme-specific lip sync. Video export uses Canvas, Web Audio and MediaRecorder, in real time. MP4 is used if the browser supports it, otherwise WebM. The source video's sound is muted intentionally. The longer of the voiceover and video defines the output duration. Narration starts at the beginning; precise per-scene timeline editing is not included.
 
-## Local Qwen application (recommended for reliable anime design)
+## Cloudflare hosting
 
-Use a CUDA-capable computer for best performance; CPU may be very slow. Install Python 3.12, FFmpeg and SoX. In the project directory:
+Deploy `index.html`, `app.js`, `qwen.html`, `qwen.js` and the applicable license/source notices together to a path such as `/anime-tts/` on your existing HTTPS website. GitHub Pages is not necessary. The static site needs access to the pinned jsDelivr packages and their WASM/data files; a restrictive CSP may need configuration. The text and selected video stay in the browser; dependencies are downloaded from CDN. No inference API, account or paid voice subscription is needed. Device performance, bandwidth and browser capabilities still apply.
 
-```sh
-python -m venv .venv
-# macOS/Linux:
-source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python app.py
-```
+## Optional AI voice design
 
-Open http://127.0.0.1:7860. Enter English text and describe your original anime voice. Preview and download WAV or MP3. Long scripts should be split into takes; the voice design model can vary between takes. A local GPU machine is required for practical generation speed. No service quota applies when running on your own hardware. Exact synchronization with a video is not automatic.
+`qwen.html` preserves the experimental Qwen3-TTS browser version. It requires a capable WebGPU device and several GB of model data; real inference and Safari/iPad support have not been verified. The separate local Python `app.py` remains available for Qwen voice design. See the upstream Qwen docs for installation prerequisites, and use `pip install -r requirements.txt` then `python app.py` with Python 3.12, FFmpeg and SoX. The original Qwen mode is separate from the robotic voice editor.
 
-## Upstream
-- https://github.com/QwenLM/Qwen3-TTS
-- https://github.com/dariumi/Vox (Apache 2.0)
+## Licensing and source
 
-This is a starter implementation; actual generation, audio quality, memory usage and Safari/iPad support remain unverified. The existing website is not modified by this repository.
+- Main studio `index.html` and `app.js`: GPL-3.0-or-later. Full license: `LICENSE-studio.txt`.
+- Speech engine: [Spellophone 0.2.1](https://github.com/Spelling-Creator/spellophone/tree/v0.2.1), GPL-3.0-or-later, including [eSpeak NG](https://github.com/espeak-ng/espeak-ng). The release source and build instructions are available upstream. The application imports the pinned npm release from jsDelivr.
+- MP3 encoder: [wasm-media-encoders](https://github.com/arseneyr/wasm-media-encoders) 0.7.0, including LAME; see upstream license notices and corresponding source.
+- Optional Qwen mode: [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) and [Vox](https://github.com/dariumi/Vox), each subject to its upstream license. No model weights are redistributed in this repository.
+- If self-hosting or redistributing third-party binaries, include their corresponding license notices and source/build materials as required by their licenses.
+
+## Verification status
+
+Initial implementation. The upstream speech API was checked against its documentation. Browser synthesis, actual audio quality, MP3 encoding, video export, and iPad/Safari compatibility must be smoke-tested before deployment. The live Harambro website has not been modified by this repository.
