@@ -2,6 +2,16 @@
 
 A browser-based English anime-style narration and talking-character editor. This is an original project inspired by the general Yukkuri presentation format, not an official Yukkuri Movie Maker or AquesTalk product. No AquesTalk binaries, voice recordings or Touhou character artwork are included.
 
+## Orpheus Anime Speech (default voice mode)
+
+The exact [taresh18/orpheus-animespeech](https://huggingface.co/taresh18/orpheus-animespeech) LoRA adapter exposes ten voice IDs. No gender mapping is assumed; listen to the upstream samples first. The adapter requires its 3B base model and the SNAC decoder. No inference provider is configured. Cloudflare serves only the interface.
+
+- **Online:** [Open the GPU notebook](https://colab.research.google.com/github/404turkh/anime-tts/blob/main/Orpheus-Anime.ipynb), select a GPU runtime, run setup and generation, download WAV and import it into the live Studio. Colab free GPU access is subject to availability and limits.
+- **Local CUDA computer:** `pip install -r requirements-orpheus.txt` then `python orpheus_server.py`. Open http://127.0.0.1:7861. The same Studio generates directly through a loopback-only endpoint. Initial download requires several GB. Model access may require upstream terms or Hugging Face login; never put credentials into source code.
+- Audio import uses amplitude-driven lip sync and video export. Automatic word captions currently require eSpeak's timing events, so imported/Orpheus audio has no automatic word captions.
+- The model card labels the adapter Apache-2.0; base model, decoder and training data may carry separate terms. Review rights before commercial use.
+- Inference has not been run or audio quality verified here. The notebook and local backend are initial implementations, not a guaranteed working hosted GPU service.
+
 ## Main studio
 
 Open `index.html` through HTTPS. Generate synthetic English speech, choose a voice preset (Cute, Soft, Classic robotic), adjust pitch, rate and expression, preview the speech, and export WAV or MP3. The lightweight eSpeak NG speech engine runs locally in the browser. It creates a stylized robotic voice, not a clone of any particular voice.
