@@ -2,7 +2,11 @@
 
 A browser-based English anime-style narration and talking-character editor. This is an original project inspired by the general Yukkuri presentation format, not an official Yukkuri Movie Maker or AquesTalk product. No AquesTalk binaries, voice recordings or Touhou character artwork are included.
 
-## Orpheus Anime Speech (default voice mode)
+## Fish Audio (default hosted voice)
+
+The hosted Studio calls the selected Anime Girl voice (reference ID 0dfcb12204c54dd6beb2d7f89822e76e) through a server-side Worker endpoint. Only the free model `s2.1-pro-free` is used. No paid fallback. The provider may change or end free availability. Set `FISH_API_KEY` and a separate high-entropy `STUDIO_ACCESS_PASSWORD` in Cloudflare encrypted Worker secrets, never GitHub or frontend JS. `fish-worker.js` contains the server-side handler. The password is required on each synthesis request; it is not persisted in browser storage. Text is transmitted to Fish Audio. No provider key is exposed to visitors. Verify voice usage rights and provider terms before public/commercial use. The hosted API must remain restricted to authorized users.
+
+## Orpheus Anime Speech (alternative voice mode)
 
 The exact [taresh18/orpheus-animespeech](https://huggingface.co/taresh18/orpheus-animespeech) LoRA adapter exposes ten voice IDs. No gender mapping is assumed; listen to the upstream samples first. The adapter requires its 3B base model and the SNAC decoder. No inference provider is configured. Cloudflare serves only the interface.
 
