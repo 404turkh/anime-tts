@@ -1,0 +1,4 @@
+qwen-tts
+gradio>=5,<7
+soundfile
+numpy
