@@ -1,0 +1,8 @@
+torch>=2.5
+transformers>=4.51,<5
+peft>=0.15,<1
+accelerate>=1.5
+bitsandbytes>=0.45
+snac
+soundfile
+numpy
