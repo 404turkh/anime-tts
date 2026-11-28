@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const c=$('stage'),a=$('audio'),v=$('video');let g=c.getContext('2d');
 let result,audioURL,videoURL,recording=false,busy=false,mode='idle',start=0,frame=0,originalMP3=null,dialogueCues=[],actorGaze=0;
 function status(s){$('status').textContent=s;}
-function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording||busy;$('galleryTarget').disabled=recording||busy;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution'])$(id).disabled=recording||busy;}
+function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('loadGsing').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording||busy;$('galleryTarget').disabled=recording||busy;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution'])$(id).disabled=recording||busy;}
 for(const id of ['size','motion','mouth','offsetX','offsetY','sizeB','spacing','gap'])$(id).oninput=()=>{$(id+'Out').value=$(id).value;draw(currentTime());};
 $('sample').onclick=()=>{if($('sceneMode').value==='dialogue'){$('script').value='A: Hey! Welcome to Harambro!\nB: Hi there! Are you ready to get started?\nA: Absolutely! First, open the app library.\nB: Great! Remember to download apps from trusted sources.';return;}$('script').value="I've used Agar.io as an example to demonstrate the installation process. You can follow the same steps with any compatible IPA file. Always download IPA files from trusted sources. Avoid harmful files from unknown websites. If you found this tutorial helpful, don't forget to like the video and subscribe to the channel.";};
 for(const id of ['character','position','emotion','emotionB','characterB','blink','bounce','tilt','mirror','effects','faceIn','reactions','subtitles','nameA','nameB'])$(id).onchange=()=>{updateGallery();draw(currentTime());};
@@ -433,14 +433,18 @@ $('upload').onchange=()=>{stop();if(videoURL)URL.revokeObjectURL(videoURL);video
 v.onloadeddata=()=>{let scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));c.width=Math.max(2,Math.floor(v.videoWidth*scale/2)*2);c.height=Math.max(2,Math.floor(v.videoHeight*scale/2)*2);c.style.aspectRatio=c.width+'/'+c.height;draw();};
 v.onerror=()=>status('Seçilen video bu tarayıcıda açılamıyor.');
 function cueAt(t){return dialogueCues.find(q=>t>=q.start&&t<q.end)||null;}
+const GSING_DURATION=167.055,GSING_SCRIPT="[00:00.200] A: Hey! Ready to install an IPA with Gsing? Open Safari and go to Harambro five dot com.\n[00:08.600] B: Open the iOS Store, select Gsing, tap Install, and confirm the prompt.\n[00:21.500] A: Now return to the home screen and give the app a moment to install.\n[00:38.000] B: Open Settings, General, then VPN and Device Management. Select the developer profile, and tap Allow and Restart.\n[00:51.700] A: After the restart, unlock your device and check that the developer profile is verified.\n[01:01.000] B: Open Gsing. The library is empty, so let's go back to the website for an IPA.\n[01:12.500] A: Open the app library. Browse the Apps section, then switch to Games to find the game you want.\n[01:29.700] B: I'll use Agar.io Shark two point zero point zero. Tap Download IPA and confirm the download.\n[01:41.200] A: Back in Gsing, tap the plus button, choose Import from Files, and open the IPA from Downloads.\n[01:54.800] B: Once it appears in the library, select the app, check the signing certificate, and tap Start Signing.\n[02:07.200] A: Confirm Install when prompted. Gsing is now sending the payload and installing the app.\n[02:20.000] B: Return to the home screen and wait for the new icon to finish loading.\n[02:31.800] A: Agar.io is just an example. Use compatible IPA files, and only download from sources you trust.\n[02:42.500] B: Thanks for watching! Like and subscribe!";
+let timedProject=false;
 function parseDialogue(text){
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),out=[];
  for(const line of lines){
-  const m=line.match(/^([AB])\s*:\s*(.+)$/i);
-  if(!m)throw Error('Her konuşma satırı A: veya B: ile başlamalı.');
-  out.push({speaker:m[1].toUpperCase(),text:m[2].trim()});
+  const m=line.match(/^(?:\[(\d{1,2}):([0-5]\d(?:\.\d{1,3})?)\]\s*)?([AB])\s*:\s*(.+)$/i);
+  if(!m)throw Error('Her satır A: veya B: ile başlamalı. İsteğe bağlı [00:00.000] zaman kodu kullanılabilir.');
+  out.push({speaker:m[3].toUpperCase(),text:m[4].trim(),at:m[1]===undefined?null:Number(m[1])*60+Number(m[2])});
  }
  if(!out.length||out.length>20)throw Error('Diyalog 1–20 konuşma satırı içermeli.');
+ const timed=out.some(l=>l.at!==null);
+ if(timed&&out.some((l,i)=>l.at===null||(i>0&&l.at<=out[i-1].at)))throw Error('Zaman kodları tüm satırlarda bulunmalı ve artan sırada olmalı.');
  return out;
 }
 function paintSubtitle(cue,W,H){
@@ -469,6 +473,25 @@ function publishAudio(pcm,description,mp3=null,cues=[]){
  status(description+' · '+pcm.duration.toFixed(1)+' saniye');draw();
 }
 async function acceptAudio(bytes,description,mp3=null){const ac=new (window.AudioContext||window.webkitAudioContext)();try{publishAudio(await decodeMono(ac,bytes),description,mp3);}finally{await ac.close();}}
+function joinTimedDialogue(parts,rate,duration){
+ const timed=parts.every(p=>Number.isFinite(p.at));
+ if(!timed)throw Error('Zaman kodu eksik.');
+ const length=Math.round(duration*rate),samples=new Int16Array(length),cues=[];
+ for(let i=0;i<parts.length;i++){
+   const p=parts[i],start=Math.round(p.at*rate),next=i+1<parts.length?Math.round(parts[i+1].at*rate):length;
+   if(p.sampleRate!==rate||start<0||next<=start||next>length)throw Error('Zamanlama aralığı geçersiz: '+(i+1));
+   let first=0,last=p.samples.length;
+   // Remove only near-silent padding, without speeding up or cutting audible speech.
+   while(first<last&&Math.abs(p.samples[first])<80)first++;
+   while(last>first&&Math.abs(p.samples[last-1])<80)last--;
+   first=Math.max(0,first-Math.round(rate*.04));last=Math.min(p.samples.length,last+Math.round(rate*.08));
+   const count=last-first;
+   if(count>next-start)throw Error((i+1)+'. konuşma ayrılan süreyi aşıyor. Metni biraz kısalt ve tekrar oluştur; ses hızlandırılmadı.');
+   samples.set(p.samples.subarray(first,last),start);
+   cues.push({speaker:p.speaker,text:p.text,start:start/rate,end:(start+count)/rate});
+ }
+ return {pcm:{samples,sampleRate:rate,duration:length/rate},cues};
+}
 function joinDialogue(parts,rate,gapSeconds){
  const gap=Math.round(rate*gapSeconds),len=parts.reduce((sum,p)=>sum+p.samples.length,0)+gap*Math.max(0,parts.length-1);
  const samples=new Int16Array(len),cues=[];let offset=0;
@@ -482,7 +505,7 @@ $('generate').onclick=async()=>{
  if(!text||text.length>2000)return status('Her seferinde 1–2000 karakter İngilizce metin gir.');
  if(!password)return status('Stüdyo erişim şifreni gir.');
  if(location.hostname!=='harambro5.com')return status('Fish Audio yalnızca Harambro üzerindeki stüdyoda kullanılabilir.');
- let lines;try{if(m==='dialogue')lines=parseDialogue(text);}catch(e){return status(e.message);}
+ let lines;try{if(m==='dialogue')lines=parseDialogue(text);if(lines?.some(l=>l.at!==null)&&!timedProject)throw Error('Zaman kodlu Gsing örneğini aç.');if(timedProject&&lines?.some(l=>l.at!==null)&&lines.at(-1).at>=GSING_DURATION)throw Error('Son zaman kodu video süresinin dışında.');}catch(e){return status(e.message);}
  stop();busy=true;buttons();let ac;
  try{
   if(!lines){status('Anime kız sesi oluşturuluyor…');const blob=await fetchVoice(text,password);await acceptAudio(await blob.arrayBuffer(),'Anime Girl · Fish Audio',blob);}
@@ -492,7 +515,7 @@ $('generate').onclick=async()=>{
     status('Diyalog oluşturuluyor: '+(i+1)+' / '+lines.length+' · '+lines[i].speaker);
     const blob=await fetchVoice(lines[i].text,password);parts.push({...lines[i],...await decodeMono(ac,await blob.arrayBuffer())});
    }
-   const joined=joinDialogue(parts,parts[0].sampleRate,Number($('gap').value)/1000);
+   const joined=timedProject&&parts.every(p=>p.at!==null)?joinTimedDialogue(parts,parts[0].sampleRate,GSING_DURATION):joinDialogue(parts,parts[0].sampleRate,Number($('gap').value)/1000);
    publishAudio(joined.pcm,'Diyalog hazır · '+lines.length+' satır',null,joined.cues);
   }
  }catch(e){status('Fish Audio: '+e.message);}finally{if(ac)await ac.close().catch(()=>{});busy=false;buttons();}
@@ -549,4 +572,17 @@ function openStudioTab(which,focus=false){
 studioTabs.forEach((key,index)=>{const tab=$('tab'+key);tab.onclick=()=>openStudioTab(key);tab.onkeydown=e=>{let next=e.key==='ArrowRight'?(index+1)%3:e.key==='ArrowLeft'?(index+2)%3:e.key==='Home'?0:e.key==='End'?2:null;if(next!==null){e.preventDefault();openStudioTab(studioTabs[next],true);}};});
 $('galleryTarget').onchange=updateGallery;
 
+function loadGsingProject(){
+ timedProject=true;
+ $('sceneMode').value='dialogue';$('script').value=GSING_SCRIPT;
+ $('character').value='nocturneMini';$('characterB').value='pearlMini';$('nameA').value='Nocturne';$('nameB').value='Pearl';
+ $('backgroundMode').value='alpha';$('alphaResolution').value='720';$('alphaFps').value='15';
+ c.width=1280;c.height=894;c.style.aspectRatio='1280/894';
+ $('projectNotice').hidden=false;$('projectNotice').textContent='Gsing eğitim videosu · 02:47 · 14 zaman kodlu konuşma. Şifreni gir ve Ses oluştur düğmesine bas.';
+ sceneUI();backgroundUI();status('Gsing örneği hazır. Ses henüz oluşturulmadı.');
+}
+$('loadGsing').onclick=()=>{if(busy||recording)return;stop();loadGsingProject();};
+const ordinarySample=$('sample').onclick;
+$('sample').onclick=()=>{if(timedProject){loadGsingProject();return;}ordinarySample();};
 buildGallery();sceneUI();backgroundUI();buttons();
+if(new URLSearchParams(location.search).get('project')==='gsing-tutorial')loadGsingProject();
