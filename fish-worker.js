@@ -15,9 +15,10 @@ export async function fishTTS(request,env){
  const text=typeof p?.text==='string'?p.text.trim():'';
  if(!text||text.length>2000)return json('Enter 1–2000 characters',400);
  try{
-  const upstream=await fetch('https://api.fish.audio/v1/tts',{method:'POST',headers:{Authorization:'Bearer '+env.FISH_API_KEY,'Content-Type':'application/json',model:'s2.1-pro-free'},body:JSON.stringify({text,reference_id:'0dfcb12204c54dd6beb2d7f89822e76e',format:'mp3'}),redirect:'error'});
+  const upstream=await fetch('https://api.fish.audio/v1/tts',{method:'POST',headers:{Authorization:'Bearer '+env.FISH_API_KEY,'Content-Type':'application/json',model:'s2.1-pro-free'},body:JSON.stringify({text,reference_id:'0dfcb12204c54dd6beb2d7f89822e76e',format:'mp3'}),redirect:'manual'});
+  if(upstream.status>=300&&upstream.status<400)return json('Fish Audio returned an unexpected redirect (HTTP '+upstream.status+').',502);
   if(!upstream.ok){const messages={401:'Fish Audio API key rejected.',402:'Free model is unavailable for this account; no paid fallback enabled.',403:'Voice or free model access denied.',429:'Fish Audio rate limit reached.'};return json(messages[upstream.status]||('Fish Audio returned HTTP '+upstream.status),upstream.status>=400&&upstream.status<=599?upstream.status:502);}
   const type=upstream.headers.get('Content-Type')||'';if(!type.includes('audio/')&&!type.includes('application/octet-stream'))return json('Unexpected Fish Audio response',502);
   return new Response(upstream.body,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
- }catch{return json('Fish Audio request failed',502);}
+ }catch(e){console.error('Fish Audio transport failure',e?.name||'Error');return json('Fish Audio connection failed ('+(e?.name==='TypeError'?'network or request error':'transport error')+').',502);}
 }
