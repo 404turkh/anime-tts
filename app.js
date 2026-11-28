@@ -3,10 +3,10 @@ const $=id=>document.getElementById(id);
 const c=$('stage'),a=$('audio'),v=$('video');let g=c.getContext('2d');
 let result,audioURL,videoURL,recording=false,busy=false,mode='idle',start=0,frame=0,originalMP3=null;
 function status(s){$('status').textContent=s;}
-function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY'])$(id).disabled=recording;}
+function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual'])$(id).disabled=recording;}
 for(const id of ['size','motion','mouth','offsetX','offsetY'])$(id).oninput=()=>{$(id+'Out').value=$(id).value;draw(currentTime());};
 $('sample').onclick=()=>{$('script').value="I've used Agar.io as an example to demonstrate the installation process. You can follow the same steps with any compatible IPA file. Always download IPA files from trusted sources. Avoid harmful files from unknown websites. If you found this tutorial helpful, don't forget to like the video and subscribe to the channel.";};
-for(const id of ['character','position','emotion','blink','bounce','tilt','mirror','effects'])$(id).onchange=()=>{updateGallery();draw(currentTime());};
+for(const id of ['character','position','emotion','blink','bounce','tilt','mirror','effects','dual'])$(id).onchange=()=>{updateGallery();draw(currentTime());};
 function download(blob,name){let u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=name;document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 function wav(){let samples=result.samples,rate=result.sampleRate,buf=new ArrayBuffer(44+samples.length*2),d=new DataView(buf);function str(p,s){for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));}str(0,'RIFF');d.setUint32(4,36+samples.length*2,true);str(8,'WAVE');str(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,rate,true);d.setUint32(28,rate*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);str(36,'data');d.setUint32(40,samples.length*2,true);for(let i=0;i<samples.length;i++)d.setInt16(44+i*2,samples[i],true);return new Blob([buf],{type:'audio/wav'});}
 function amplitude(t){if(!result||t<0||t>=result.duration)return 0;let i=Math.floor(t*result.sampleRate),n=Math.floor(result.sampleRate*.045),sum=0,count=0;for(let k=i;k<Math.min(i+n,result.samples.length);k+=4){let x=result.samples[k]/32768;sum+=x*x;count++;}return Math.min(1,Math.sqrt(sum/Math.max(1,count))*8);}
@@ -153,7 +153,77 @@ function mochi(t,a){
  for(const d of [-1,1]){ellipse(d*69,32,15,10,'#f7c6d7',null);if(expression(t,d))stroke('#736384',3.5,p=>{p.moveTo(d*32-10,2);p.quadraticCurveTo(d*32,-9,d*32+10,2);});else ellipse(d*32,0,9,16,'#736384',null);}
  talk(0,27,a,'wide',1);star(58,-54,14,'#fff0b4');g.restore();
 }
-const rigs={honey,momo,yuki,cocoa,sora,hana,piko,mochi};
+
+// Yukkuri-inspired hand-drawn head sprites. Separate hair, face, eyes and mouth layers.
+// No screenshots or downloaded sprite assets are used.
+function yFace(t,a,kind){
+ const witch=kind==='marisa',ink='#302329',skin='#ffdfc6',hair=witch?'#e7bf3b':'#211e24',shadow=witch?'#aa7e1c':'#101015';
+ const cy=witch?31:17;
+ g.save();g.translate(0,cy);
+ if(witch){
+  for(let d of [-1,1]){
+   shape(hair,p=>{p.moveTo(d*45,-49);p.bezierCurveTo(d*83,-43,d*82,5,d*96,37);p.quadraticCurveTo(d*82,32,d*80,43);p.quadraticCurveTo(d*101,58,d*94,75);p.lineTo(d*50,75);p.quadraticCurveTo(d*44,50,d*47,-20);},ink,2.2);
+   for(let i=0;i<3;i++)stroke(shadow,2,p=>{p.moveTo(d*(51+i*9),-18);p.quadraticCurveTo(d*(52+i*9),16,d*(70+i*7),67);});
+  }
+ }else{
+  shape(hair,p=>{p.moveTo(-74,-43);p.bezierCurveTo(-97,-12,-87,40,-88,66);p.lineTo(-67,49);p.lineTo(-74,73);p.lineTo(-48,54);p.quadraticCurveTo(0,67,48,54);p.lineTo(74,73);p.lineTo(67,49);p.lineTo(88,66);p.bezierCurveTo(89,12,97,-12,74,-43);},ink,2.2);
+ }
+ ellipse(0,7,70,57,skin,ink,2.1);
+ const blush='#efa99f';ellipse(-47,24,15,6,blush,null);ellipse(47,24,15,6,blush,null);
+ if($('emotion').value==='shy'){ellipse(-48,24,19,10,'#ef959d',null);ellipse(48,24,19,10,'#ef959d',null);}
+ for(const d of [-1,1]){
+  const x=d*25,yy=3,closed=expression(t,x),wide=$('emotion').value==='surprised';
+  if(closed){stroke(ink,3,p=>{p.moveTo(x-12,yy);p.quadraticCurveTo(x,yy-10,x+12,yy);});}
+  else {
+   shape('#fff9f1',p=>{p.moveTo(x-15,yy-7);p.quadraticCurveTo(x,yy-16,x+15,yy-7);p.lineTo(x+13,yy+12);p.quadraticCurveTo(x,yy+19,x-13,yy+12);},ink,1.5);
+   const iris=witch?'#997153':'#74434f';
+   ellipse(x+d*1,yy+2,wide?10:8,wide?13:10,iris,null);
+   ellipse(x+d,yy+1,4,8,'#473238',null);ellipse(x-3,yy-3,3,4,'#fff6e9',null);
+   stroke(ink,3.1,p=>{p.moveTo(x-16,yy-7);p.quadraticCurveTo(x,yy-17,x+16,yy-7);});
+   stroke(ink,1.5,p=>{p.moveTo(x-11,yy-17);p.quadraticCurveTo(x,yy-19,x+11,yy-15);});
+  }
+ }
+ const z=Math.max(a,$('emotion').value==='surprised'?.45:0);
+ if(z>.09){
+  shape('#713c35',p=>{p.moveTo(-13-z*4,34);p.quadraticCurveTo(0,30,13+z*4,34);p.quadraticCurveTo(8,44+z*9,0,44+z*9);p.quadraticCurveTo(-8,44+z*9,-13-z*4,34);},ink,1.6);
+  if(z>.24)ellipse(0,42+z*5,8,3+z*3,'#ef967c',null);
+ }else stroke('#77504a',1.9,p=>{p.moveTo(-10,35);p.quadraticCurveTo(0,39,10,35);});
+ if(witch){
+  shape(hair,p=>{p.moveTo(-76,-10);p.bezierCurveTo(-83,-60,-39,-73,0,-70);p.bezierCurveTo(45,-77,84,-49,76,-9);p.lineTo(55,-23);p.lineTo(41,5);p.lineTo(33,-26);p.lineTo(17,8);p.lineTo(10,-29);p.lineTo(-6,4);p.lineTo(-14,-30);p.lineTo(-34,8);p.lineTo(-38,-25);p.lineTo(-56,5);p.lineTo(-59,-19);},ink,2);
+  for(let i=0;i<5;i++)stroke('#fff0a0',2.5,p=>{let x=-44+i*21;p.moveTo(x,-53);p.quadraticCurveTo(x+5,-38,x-5,-24);});
+  // Side braids, little ribbon ends.
+  for(let d of [-1,1]){for(let k=0;k<3;k++){g.save();g.translate(d*(66+k*3),24+k*12);g.rotate(d*(k%2?.45:-.45));ellipse(0,0,8,13,k%2?'#d8aa29':'#f1ce49',ink,1.2);g.restore();}bow(d*75,57,'#e9c9ea',.23);}
+ }else{
+  shape(hair,p=>{p.moveTo(-81,-7);p.bezierCurveTo(-87,-64,-35,-76,4,-73);p.bezierCurveTo(57,-72,87,-48,81,5);p.lineTo(62,-14);p.lineTo(57,9);p.lineTo(41,-14);p.lineTo(30,3);p.lineTo(18,-23);p.lineTo(5,-4);p.lineTo(-9,-24);p.lineTo(-24,4);p.lineTo(-29,-15);p.lineTo(-47,8);p.lineTo(-48,-14);p.lineTo(-66,10);},ink,2);
+  for(let i=0;i<5;i++)stroke('#4a4149',2,p=>{let x=-54+i*24;p.moveTo(x,-52);p.quadraticCurveTo(x+10,-38,x-4,-24);});
+  for(let d of [-1,1]){
+   shape('#c92938',p=>{p.moveTo(d*57,7);p.lineTo(d*73,6);p.lineTo(d*75,38);p.lineTo(d*57,38);},ink,1.6);
+   for(let k=0;k<4;k++)ellipse(d*65,7+k*9,8,2,'#fff5e9',null);
+   stroke('#fff5e9',2,p=>{p.moveTo(d*59,8);p.lineTo(d*59,37);});
+  }
+ }
+ g.restore();
+ if(witch){
+  // Tall black asymmetrical pointed witch hat with a large lilac ribbon.
+  shape('#211b27',p=>{p.moveTo(-62,-24);p.lineTo(-64,-75);p.lineTo(-90,-87);p.quadraticCurveTo(-55,-110,-18,-112);p.quadraticCurveTo(14,-90,44,-55);p.lineTo(62,-26);},ink,2.3);
+  shape('#3a303f',p=>{p.moveTo(-61,-70);p.quadraticCurveTo(-29,-51,33,-62);p.lineTo(51,-40);p.quadraticCurveTo(-7,-52,-61,-35);},null);
+  g.save();g.rotate(-.15);ellipse(0,-25,106,20,'#211b27',ink,2);g.restore();
+  for(let i=0;i<10;i++){let x=-64+i*14;g.save();g.translate(x,-23+Math.abs(x)*.11);g.rotate(x*.006);ellipse(0,0,10,5,'#e8d4f1',ink,1.1);g.restore();}
+  g.save();g.translate(2,-54);g.rotate(-.15);bow(0,0,'#ead5ef',1.08);g.restore();
+ }else{
+  // Reimu-style red ribbon with white zig-zag lace and two triangular side wings.
+  for(let d of [-1,1]){
+   shape('#fff7e9',p=>{p.moveTo(d*9,-57);p.lineTo(d*68,-79);p.lineTo(d*80,-85);p.lineTo(d*83,-75);p.lineTo(d*89,-70);p.lineTo(d*83,-64);p.lineTo(d*90,-58);p.lineTo(d*81,-52);p.lineTo(d*87,-44);p.lineTo(d*74,-37);p.lineTo(d*12,-49);},ink,1.5);
+   shape('#bd2334',p=>{p.moveTo(d*7,-57);p.lineTo(d*75,-77);p.lineTo(d*78,-45);p.lineTo(d*10,-48);},ink,1.7);
+   stroke('#f2a7ae',2,p=>{p.moveTo(d*17,-55);p.lineTo(d*70,-69);p.moveTo(d*17,-51);p.lineTo(d*71,-49);});
+  }
+  ellipse(0,-55,10,8,'#bd2334',ink,1.5);
+ }
+}
+function marisa(t,a){yFace(t,a,'marisa');}
+function reimu(t,a){yFace(t,a,'reimu');}
+
+const rigs={marisa,reimu,honey,momo,yuki,cocoa,sora,hana,piko,mochi};
 let demo=false,demoFrame=0;
 function head(cx,cy,size,t,amp,key=$('character').value){
  const active=mode!=='idle'||demo,intensity=Number($('motion').value)/100;
@@ -183,10 +253,17 @@ $('avatarDemo').onclick=()=>{if(recording||busy)return;if(demo){stopDemo();draw(
 function currentTime(){return mode==='timeline'?Math.max(0,performance.now()/1000-start):a.currentTime||0;}
 function total(){return Math.max(result?.duration||0,videoURL&&Number.isFinite(v.duration)?v.duration:0);}
 function draw(t=0,overrideAmp=null){
- let W=c.width,H=c.height;let grad=g.createLinearGradient(0,0,W,H);grad.addColorStop(0,'#eafaf5');grad.addColorStop(1,'#bcefe5');g.fillStyle=grad;g.fillRect(0,0,W,H);
+ let W=c.width,H=c.height;let grad=g.createLinearGradient(0,0,W,H);grad.addColorStop(0,'#ffffff');grad.addColorStop(1,'#ffffff');g.fillStyle=grad;g.fillRect(0,0,W,H);
  if(videoURL&&v.readyState>=2){let scale=Math.min(W/v.videoWidth,H/v.videoHeight);let w=v.videoWidth*scale,h=v.videoHeight*scale;g.fillStyle='#111';g.fillRect(0,0,W,H);g.drawImage(v,(W-w)/2,(H-h)/2,w,h);}
  let sz=H*Number($('size').value)/100,position=$('position').value,x=position==='left'?sz*.55+18:position==='right'?W-sz*.55-18:W/2;
- head(x+W*Number($('offsetX').value)/100,H-sz*.53-12+H*Number($('offsetY').value)/100,sz,t,overrideAmp??(mode==='idle'?0:amplitude(t)));
+ const amp=overrideAmp??(mode==='idle'?0:amplitude(t)),key=$('character').value,dx=W*Number($('offsetX').value)/100,dy=H*Number($('offsetY').value)/100;
+ if($('dual').checked){
+   sz=Math.min(sz,W*.39);
+   const right=position==='right',leftX=sz*.55+18,rightX=W-sz*.55-18;
+   const other=key==='reimu'?'marisa':'reimu';
+   head((right?rightX:leftX)+dx,H-sz*.53-12+dy,sz,t,amp,key);
+   head((right?leftX:rightX)-dx,H-sz*.53-12+dy,sz,t,0,other);
+ }else head(x+dx,H-sz*.53-12+dy,sz,t,amp,key);
 
 }
 function tick(){frame=requestAnimationFrame(tick);let t=currentTime();draw(t);if(mode==='timeline'&&t>=total()){stop();}if(recording)$('recordProgress').value=Math.min(1,t/Math.max(.1,total()));}
