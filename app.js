@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 const $=id=>document.getElementById(id);
 const c=$('stage'),a=$('audio'),v=$('video');let g=c.getContext('2d');
-let result,audioURL,videoURL,recording=false,busy=false,mode='idle',start=0,frame=0,originalMP3=null,dialogueCues=[],actorGaze=0;
+let result,audioURL,videoURL,recording=false,busy=false,mode='idle',start=0,frame=0,originalMP3=null,dialogueCues=[],actorGaze=0,actorBlinkSeed=0,actorMouthShape=0;
 function status(s){$('status').textContent=s;}
 function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('loadGsing').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording||busy;$('galleryTarget').disabled=recording||busy;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution'])$(id).disabled=recording||busy;}
 for(const id of ['size','motion','mouth','offsetX','offsetY','sizeB','spacing','gap'])$(id).oninput=()=>{$(id+'Out').value=$(id).value;draw(currentTime());};
@@ -15,7 +15,7 @@ function path(fill,points,stroke='#392a4d'){g.beginPath();points(g);g.closePath(
 function originalHead(cx,cy,size,t,amp,key=$('character').value){
  g.save();g.translate(cx,cy);g.scale(size/220,size/220);
  const mint=key==='mika',hair=mint?'#66c9bb':'#9781dc',shadow=mint?'#3c928d':'#6851af',eye=mint?'#247f80':'#6548b6',ribbon=mint?'#ffcc70':'#ee91ba';
- g.translate(0,Math.sin(t*3)*1.3);
+ // Fixed character anchor.
  ellipse(-73,43,27,50,shadow);ellipse(73,43,27,50,shadow);ellipse(0,-8,88,91,hair);
  ellipse(-75,12,15,20,'#ffdfd0');ellipse(75,12,15,20,'#ffdfd0');ellipse(0,15,77,72,'#ffe4d5');
  path(hair,p=>{p.moveTo(-85,7);p.quadraticCurveTo(-110,-85,-29,-94);p.quadraticCurveTo(54,-112,85,-37);p.lineTo(83,19);p.quadraticCurveTo(53,1,39,-42);p.quadraticCurveTo(17,-5,-22,-20);p.lineTo(-12,-43);p.quadraticCurveTo(-44,-5,-85,7);});
@@ -35,7 +35,7 @@ function originalHead(cx,cy,size,t,amp,key=$('character').value){
 // All artwork is generated from local canvas paths; no photo backgrounds or remote assets.
 function stroke(color,width,fn){g.beginPath();fn(g);g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.stroke();}
 function shape(color,fn,edge='#59444f',width=2.5){g.beginPath();fn(g);g.closePath();g.fillStyle=color;g.fill();if(edge){g.strokeStyle=edge;g.lineWidth=width;g.lineJoin='round';g.stroke();}}
-function shouldBlink(t){return $('blink').checked&&t>0&&(t%4.1>3.91);}
+function shouldBlink(t){if(!$('blink').checked||t<=0)return false;const period=actorBlinkSeed===2?5.17:3.83,phase=actorBlinkSeed===2?1.64:.21;const x=(t+phase)%period;return x>period-.14;}
 function soft(x,y,rx,ry,a,b,edge=null){let q=g.createRadialGradient(x-rx*.3,y-ry*.5,1,x,y,Math.max(rx,ry));q.addColorStop(0,a);q.addColorStop(1,b);ellipse(x,y,rx,ry,q,edge,2);}
 function bow(x,y,color,s=1){g.save();g.translate(x,y);g.scale(s,s);shape(color,p=>{p.moveTo(0,0);p.quadraticCurveTo(-32,-27,-34,-4);p.quadraticCurveTo(-36,23,0,6);p.quadraticCurveTo(35,23,34,-4);p.quadraticCurveTo(32,-27,0,0);});ellipse(0,1,8,8,color,'#59444f',1.7);g.restore();}
 function star(x,y,s,color){shape(color,p=>{for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.43:s;let X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r;i?p.lineTo(X,Y):p.moveTo(X,Y);}},null);}
@@ -183,11 +183,16 @@ function yFace(t,a,kind){
    stroke(ink,1.5,p=>{p.moveTo(x-11,yy-17);p.quadraticCurveTo(x,yy-19,x+11,yy-15);});
   }
  }
- const z=Math.max(a,$('emotion').value==='surprised'?.45:0);
- if(z>.09){
-  shape('#713c35',p=>{p.moveTo(-13-z*4,34);p.quadraticCurveTo(0,30,13+z*4,34);p.quadraticCurveTo(8,44+z*9,0,44+z*9);p.quadraticCurveTo(-8,44+z*9,-13-z*4,34);},ink,1.6);
-  if(z>.24)ellipse(0,42+z*5,8,3+z*3,'#ef967c',null);
- }else stroke('#77504a',1.9,p=>{p.moveTo(-10,35);p.quadraticCurveTo(0,39,10,35);});
+ const z=a;
+ // Closed, small, rounded and wide mouth poses. Audio-driven, not phoneme recognition.
+ if(z<=.075){stroke('#77504a',1.9,p=>{p.moveTo(-10,35);p.quadraticCurveTo(0,39,10,35);});}
+ else if(z<.23){ellipse(0,37,7,3+z*9,'#713c35',ink,1.5);}
+ else if(actorMouthShape===1){ellipse(0,39,6+z*3,6+z*9,'#713c35',ink,1.5);if(z>.5)ellipse(0,42+z*3,4,2.5,'#ef967c',null);}
+ else{
+  const w=actorMouthShape===2?15+z*5:10+z*5;
+  shape('#713c35',p=>{p.moveTo(-w,34);p.quadraticCurveTo(0,30,w,34);p.quadraticCurveTo(w*.6,44+z*9,0,44+z*9);p.quadraticCurveTo(-w*.6,44+z*9,-w,34);},ink,1.6);
+  if(z>.32)ellipse(0,42+z*5,w*.48,3+z*2,'#ef967c',null);
+ }
  if(witch){
   shape(hair,p=>{p.moveTo(-76,-10);p.bezierCurveTo(-83,-60,-39,-73,0,-70);p.bezierCurveTo(45,-77,84,-49,76,-9);p.lineTo(55,-23);p.lineTo(41,5);p.lineTo(33,-26);p.lineTo(17,8);p.lineTo(10,-29);p.lineTo(-6,4);p.lineTo(-14,-30);p.lineTo(-34,8);p.lineTo(-38,-25);p.lineTo(-56,5);p.lineTo(-59,-19);},ink,2);
   for(let i=0;i<5;i++)stroke('#fff0a0',2.5,p=>{let x=-44+i*21;p.moveTo(x,-53);p.quadraticCurveTo(x+5,-38,x-5,-24);});
@@ -370,22 +375,26 @@ function pearlMini(t,a){
 
 const rigs={nocturneMini,pearlMini,columbina,marisa,reimu,honey,momo,yuki,cocoa,sora,hana,piko,mochi};
 let demo=false,demoFrame=0;
+function mouthShape(t,amp){
+ if(amp<.23)return 0;
+ if(!result||demo)return Math.floor(t*9)%3;
+ const i=Math.max(0,Math.floor(t*result.sampleRate)),n=Math.max(1,Math.floor(result.sampleRate*.035));
+ let flips=0,last=0,seen=0;
+ for(let k=i;k<Math.min(i+n,result.samples.length);k++){const x=result.samples[k];if(Math.abs(x)<200)continue;const sign=x>0?1:-1;if(last&&sign!==last)flips++;last=sign;seen++;}
+ return seen&&flips/seen>.14?2:amp>.6?0:1;
+}
 function head(cx,cy,size,t,amp,key=$('character').value,actor=null){
- const active=mode!=='idle'||demo,intensity=Number($('motion').value)/100;
+ const active=mode!=='idle'||demo;
  amp=active?Math.min(1,amp*Number($('mouth').value)/100):0;
- const tt=active?t:0,side=actor?.side||0,talking=!!actor?.talking,listen=!!actor?.listening&&$('reactions').checked;
- const power=active?intensity:0,nod=listen?Math.sin(tt*5)*Math.max(0,Math.sin(tt*1.5))*.055*power:0;
- const lean=side*(talking? .055*power:listen?.028*power:0);
- const savedEmotion=$('emotion').value,oldGaze=actorGaze;
+ const tt=active?t:0,side=actor?.side||0;
+ const savedEmotion=$('emotion').value,oldGaze=actorGaze,oldSeed=actorBlinkSeed,oldShape=actorMouthShape;
  if(actor){$('emotion').value=actor.emotion||savedEmotion;actorGaze=$('faceIn').checked?side:0;}
- g.save();g.translate(cx+(talking?side*size*.022*amp*power:0),cy+(active&&$('bounce').checked?-amp*size*.035*intensity+Math.sin(tt*4+side)*size*.006*intensity:0));
- if(actor){g.rotate(lean+side*nod);const zoom=1+(talking?.035*amp*power:0);g.scale(zoom,zoom);if($('faceIn').checked){g.scale(side<0?-0.94:0.94,1);actorGaze=1;}}
- if($('tilt').checked&&active)g.rotate(Math.sin(tt*2.7)*.045*intensity);
+ actorBlinkSeed=side<0?2:1;actorMouthShape=mouthShape(tt,amp);
+ g.save();g.translate(cx,cy);
  if($('mirror').checked&&!actor)g.scale(-1,1);
  if(key==='luna'||key==='mika')originalHead(0,0,size,tt,amp,key);
- else {g.scale(size/235,size/235);(rigs[key]||honey)(tt,amp);
- if($('effects').checked&&amp>.24){star(-101,-24,7,'#ffe7a0');star(101,-9,6,'#fff3c5');}}
- g.restore();$('emotion').value=savedEmotion;actorGaze=oldGaze;
+ else {g.scale(size/235,size/235);(rigs[key]||honey)(tt,amp);}
+ g.restore();$('emotion').value=savedEmotion;actorGaze=oldGaze;actorBlinkSeed=oldSeed;actorMouthShape=oldShape;
 }
 function sceneUI(){const m=$('sceneMode').value;$('soloPosition').hidden=m!=='solo';$('pairAdvanced').hidden=m==='solo';$('emotionBWrap').hidden=m==='solo';$('actorQuick').hidden=m==='solo';$('galleryTarget').options[1].disabled=m==='solo';if(m==='solo')$('galleryTarget').value='character';updateGallery();$('dual').checked=m!=='solo';$('pairSettings').hidden=m==='solo';$('dialogueHelp').hidden=m!=='dialogue';$('script').placeholder=m==='dialogue'?'A: Hello!\\nB: Hi! How are you?'.replace('\\n','\n'):'İngilizce seslendirme metnini buraya yaz…';draw(currentTime());}
 $('sceneMode').onchange=sceneUI;
@@ -416,14 +425,14 @@ function draw(t=0,overrideAmp=null){
  if(m!=='solo'){
    sz=Math.min(sz,W*.37);const szB=Math.min(H*Number($('sizeB').value)/100,W*.37);
    const space=Number($('spacing').value)/100;
-   const ax=Math.max(sz*.52,Math.min(W-sz*.52,W/2-space*W/2+dx));
-   const bx=Math.max(szB*.52,Math.min(W-szB*.52,W/2+space*W/2+dx));
+   const ax=Math.max(sz*.52+8,Math.min(W-sz*.52-8,W/2-space*W/2+dx));
+   const bx=Math.max(szB*.52+8,Math.min(W-szB*.52-8,W/2+space*W/2+dx));
    const isActive=mode!=='idle'||demo;
    const make=(s,side,emotion)=>({side,talking:isActive&&speaker===s,listening:isActive&&!!speaker&&speaker!==s,emotion:speaker===s?emotion:emotion==='surprised'?'normal':emotion});
    head(ax,H-sz*.53-12+dy,sz,t,speaker==='A'?amp:0,key,make('A',1,$('emotion').value));
-   head(bx,H-szB*.53-12+dy,szB,t+.45,speaker==='B'?amp:0,$('characterB').value,make('B',-1,$('emotionB').value));
+   head(bx,H-szB*.53-12+dy,szB,t,speaker==='B'?amp:0,$('characterB').value,make('B',-1,$('emotionB').value));
  }else head(x+dx,H-sz*.53-12+dy,sz,t,amp,key);
- if(m==='dialogue'&&$('subtitles').checked&&current&&mode!=='idle'&&!demo)paintSubtitle(current,W,H);
+ // Dialogue overlay intentionally has no subtitles or background music.
 
 }
 function tick(){frame=requestAnimationFrame(tick);let t=currentTime();draw(t);if(mode==='timeline'&&t>=total()){stop();}if(recording)$('recordProgress').value=Math.min(1,t/Math.max(.1,total()));}
@@ -433,7 +442,7 @@ $('upload').onchange=()=>{stop();if(videoURL)URL.revokeObjectURL(videoURL);video
 v.onloadeddata=()=>{let scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));c.width=Math.max(2,Math.floor(v.videoWidth*scale/2)*2);c.height=Math.max(2,Math.floor(v.videoHeight*scale/2)*2);c.style.aspectRatio=c.width+'/'+c.height;draw();};
 v.onerror=()=>status('Seçilen video bu tarayıcıda açılamıyor.');
 function cueAt(t){return dialogueCues.find(q=>t>=q.start&&t<q.end)||null;}
-const GSING_DURATION=167.055,GSING_SCRIPT="[00:00.200] A: Hey! Ready to install an IPA with Gsing? Open Safari and go to Harambro five dot com.\n[00:08.600] B: Open the iOS Store, select Gsing, tap Install, and confirm the prompt.\n[00:21.500] A: Now return to the home screen and give the app a moment to install.\n[00:38.000] B: Open Settings, General, then VPN and Device Management. Select the developer profile, and tap Allow and Restart.\n[00:51.700] A: After the restart, unlock your device and check that the developer profile is verified.\n[01:01.000] B: Open Gsing. The library is empty, so let's go back to the website for an IPA.\n[01:12.500] A: Open the app library. Browse the Apps section, then switch to Games to find the game you want.\n[01:29.700] B: I'll use Agar.io Shark two point zero point zero. Tap Download IPA and confirm the download.\n[01:41.200] A: Back in Gsing, tap the plus button, choose Import from Files, and open the IPA from Downloads.\n[01:54.800] B: Once it appears in the library, select the app, check the signing certificate, and tap Start Signing.\n[02:07.200] A: Confirm Install when prompted. Gsing is now sending the payload and installing the app.\n[02:20.000] B: Return to the home screen and wait for the new icon to finish loading.\n[02:31.800] A: Agar.io is just an example. Use compatible IPA files, and only download from sources you trust.\n[02:42.500] B: Thanks for watching! Like and subscribe!";
+const GSING_DURATION=167.055,GSING_SCRIPT="[00:00.200] A: Today, we'll show you how to install an IPA on your iPhone using Gsing.\n[00:05.900] B: Do we need a computer?\n[00:08.600] A: No! Just open Harambro five dot com, enter the iOS Store, and select Gsing.\n[00:16.500] B: Tap Install and confirm, right?\n[00:22.100] A: Exactly. Now return to the home screen and wait for Gsing to install.\n[00:33.200] B: What if iOS doesn't trust the developer?\n[00:38.000] A: Open Settings, General, then VPN and Device Management. Select the developer profile, and tap Allow and Restart.\n[00:51.500] B: So we unlock the device and check that the profile is verified.\n[01:01.000] A: Right. Let's open Gsing. The library is empty because we haven't imported an IPA yet.\n[01:09.800] B: Where can we get one?\n[01:13.000] A: Go back to the website and open the app library. You can browse apps or switch to Games.\n[01:29.700] B: Let's try Agar.io Shark two point zero point zero. I'll tap Download IPA and confirm.\n[01:41.200] A: Back in Gsing, tap the plus button, choose Import from Files, and select the IPA in Downloads.\n[01:51.800] B: Now it's in the library!\n[01:55.000] A: Select the app, check the signing certificate, then tap Start Signing.\n[02:04.000] B: And when the prompt appears?\n[02:07.200] A: Tap Install. Gsing will send the payload and begin installing the app.\n[02:20.000] B: Back to the home screen. We'll wait until the new icon finishes loading.\n[02:31.800] A: Agar.io is just an example. Use compatible IPA files, and only download from sources you trust.\n[02:42.500] B: Thanks for watching! Like and subscribe!";
 let timedProject=false;
 function parseDialogue(text){
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),out=[];
@@ -575,10 +584,12 @@ $('galleryTarget').onchange=updateGallery;
 function loadGsingProject(){
  timedProject=true;
  $('sceneMode').value='dialogue';$('script').value=GSING_SCRIPT;
- $('character').value='nocturneMini';$('characterB').value='pearlMini';$('nameA').value='Nocturne';$('nameB').value='Pearl';
+ $('character').value='marisa';$('characterB').value='reimu';$('nameA').value='Marisa';$('nameB').value='Reimu';
+ $('size').value='23';$('sizeB').value='23';$('spacing').value='80';$('offsetX').value='0';$('offsetY').value='0';$('emotion').value='normal';$('emotionB').value='normal';$('blink').checked=true;$('faceIn').checked=true;$('bounce').checked=false;$('tilt').checked=false;$('reactions').checked=false;$('subtitles').checked=false;$('effects').checked=false;
+ for(const id of ['size','sizeB','spacing','offsetX','offsetY'])$(id+'Out').value=$(id).value;
  $('backgroundMode').value='alpha';$('alphaResolution').value='720';$('alphaFps').value='15';
  c.width=1280;c.height=894;c.style.aspectRatio='1280/894';
- $('projectNotice').hidden=false;$('projectNotice').textContent='Gsing eğitim videosu · 02:47 · 14 zaman kodlu konuşma. Şifreni gir ve Ses oluştur düğmesine bas.';
+ $('projectNotice').hidden=false;$('projectNotice').textContent='Gsing eğitim videosu · 02:47 · 20 soru-cevap satırı. Şifreni gir ve Ses oluştur düğmesine bas.';
  sceneUI();backgroundUI();status('Gsing örneği hazır. Ses henüz oluşturulmadı.');
 }
 $('loadGsing').onclick=()=>{if(busy||recording)return;stop();loadGsingProject();};
