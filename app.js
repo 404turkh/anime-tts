@@ -444,7 +444,7 @@ $('upload').onchange=()=>{stop();if(videoURL)URL.revokeObjectURL(videoURL);video
 v.onloadeddata=()=>{let scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));c.width=Math.max(2,Math.floor(v.videoWidth*scale/2)*2);c.height=Math.max(2,Math.floor(v.videoHeight*scale/2)*2);c.style.aspectRatio=c.width+'/'+c.height;draw();};
 v.onerror=()=>status('Seçilen video bu tarayıcıda açılamıyor.');
 function cueAt(t){return dialogueCues.find(q=>t>=q.start&&t<q.end)||null;}
-const GSING_DURATION=167.055,GSING_SCRIPT="[00:00.200] A: Hi! Today we'll show you how to install IPAs on your iPhone or iPad with Gsing.\n[00:05.900] B: Can we do it without a computer?\n[00:08.600] A: Of course! In Safari, open Harambro five dot com, go to iOS Store, and tap Install on the Gsing card labeled Certificate: Ecolab Inc.\n[00:16.500] B: Then we confirm the installation, right?\n[00:22.100] A: Exactly! Return to the home screen and wait for Gsing to install.\n[00:33.200] B: Don't we need to trust the developer first?\n[00:38.000] A: Right! Open Settings, General, then VPN and Device Management. Select the developer profile, tap Allow and Restart.\n[00:51.500] B: Got it! After restarting, we check the developer profile.\n[01:01.000] A: Now we can open Gsing. As you can see, the library is empty.\n[01:09.800] B: Shall we download a game and try it?\n[01:13.000] A: Good idea! Return to our app library. There are apps and games in different categories.\n[01:29.700] B: I'll choose Agar.io Shark two point zero point zero. Let's see how easy it is to install!\n[01:41.200] A: Back in Gsing, tap the plus button and import the IPA we downloaded.\n[01:51.800] B: The file is imported. What's next?\n[01:55.000] A: Select the app, check the certificate, and start signing.\n[02:04.000] B: That's it? That was easy!\n[02:07.200] A: Almost done! Confirm the installation prompt. Gsing takes care of the rest.\n[02:20.000] B: Look, the game icon is on the home screen! Let's wait for it to finish installing.\n[02:31.800] A: Agar.io is just our example. You can install other compatible IPAs the same way. Always use trusted sources.\n[02:42.500] B: See you next time! Like and subscribe!";
+const GSING_DURATION=167.055,GSING_SCRIPT="[00:00.200] A: Hi! Let's install IPAs with Gsing on iPhone or iPad.\n[00:05.900] B: No computer needed?\n[00:08.600] A: Exactly! In Safari, open Harambro five dot com. In iOS Store, tap Install on the Gsing card labeled Certificate: Ecolab Inc.\n[00:18.700] B: Then confirm, right?\n[00:22.100] A: Exactly! Return to the home screen and wait for Gsing to install.\n[00:33.200] B: Don't we need to trust the developer first?\n[00:38.000] A: Right! Open Settings, General, then VPN and Device Management. Select the developer profile, tap Allow and Restart.\n[00:51.500] B: Got it! After restarting, we check the developer profile.\n[01:01.000] A: Now we can open Gsing. As you can see, the library is empty.\n[01:09.800] B: Shall we try a game?\n[01:13.000] A: Good idea! Return to our app library. There are apps and games in different categories.\n[01:29.700] B: I'll choose Agar.io Shark two point zero point zero. Let's see how easy it is to install!\n[01:41.200] A: Back in Gsing, tap the plus button and import the IPA we downloaded.\n[01:51.800] B: What's next?\n[01:55.000] A: Select the app, check the certificate, and start signing.\n[02:04.000] B: That was easy!\n[02:07.200] A: Almost done! Confirm the installation prompt. Gsing takes care of the rest.\n[02:20.000] B: Look, the game icon is on the home screen! Let's wait for it to finish installing.\n[02:31.800] A: Agar.io is just our example. You can install other compatible IPAs the same way. Always use trusted sources.\n[02:42.500] B: See you next time! Like and subscribe!";
 let timedProject=false;
 function parseDialogue(text){
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),out=[];
@@ -465,10 +465,12 @@ function paintSubtitle(cue,W,H){
  const shown=lines.slice(0,5),lh=font*1.35,height=shown.length*lh+font*.8,y=H*.70-height/2;
  g.fillStyle='rgba(20,20,29,.78)';g.fillRect(W*.11,y,W*.78,height);g.fillStyle='white';shown.forEach((l,i)=>g.fillText(l,W/2,y+font*.4+lh*(i+.5),W*.74));g.restore();
 }
+const voiceCache=new Map();
 async function fetchVoice(text,password,voice='original'){
+ const cacheKey=JSON.stringify([voice,text]);if(voiceCache.has(cacheKey))return voiceCache.get(cacheKey);
  const res=await fetch('/anime-tts/api/fish',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Password':password},body:JSON.stringify({text,voice})});
  if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||('İstek başarısız: '+res.status));}
- return res.blob();
+ const blob=await res.blob();if(voiceCache.size>=40)voiceCache.delete(voiceCache.keys().next().value);voiceCache.set(cacheKey,blob);return blob;
 }
 async function decodeMono(ac,bytes){
  const buf=await ac.decodeAudioData(bytes);
@@ -484,24 +486,50 @@ function publishAudio(pcm,description,mp3=null,cues=[]){
  status(description+' · '+pcm.duration.toFixed(1)+' saniye');draw();
 }
 async function acceptAudio(bytes,description,mp3=null){const ac=new (window.AudioContext||window.webkitAudioContext)();try{publishAudio(await decodeMono(ac,bytes),description,mp3);}finally{await ac.close();}}
-function joinTimedDialogue(parts,rate,duration){
- const timed=parts.every(p=>Number.isFinite(p.at));
- if(!timed)throw Error('Zaman kodu eksik.');
- const length=Math.round(duration*rate),samples=new Int16Array(length),cues=[];
- for(let i=0;i<parts.length;i++){
-   const p=parts[i],start=Math.round(p.at*rate),next=i+1<parts.length?Math.round(parts[i+1].at*rate):length;
-   if(p.sampleRate!==rate||start<0||next<=start||next>length)throw Error('Zamanlama aralığı geçersiz: '+(i+1));
-   let first=0,last=p.samples.length;
-   // Remove only near-silent padding, without speeding up or cutting audible speech.
-   while(first<last&&Math.abs(p.samples[first])<80)first++;
-   while(last>first&&Math.abs(p.samples[last-1])<80)last--;
-   first=Math.max(0,first-Math.round(rate*.04));last=Math.min(p.samples.length,last+Math.round(rate*.08));
-   const count=last-first;
-   if(count>next-start)throw Error((i+1)+'. konuşma ayrılan süreyi aşıyor. Metni biraz kısalt ve tekrar oluştur; ses hızlandırılmadı.');
-   samples.set(p.samples.subarray(first,last),start);
-   cues.push({speaker:p.speaker,text:p.text,start:start/rate,end:(start+count)/rate});
+// Waveform-similarity overlap-add: keep local pitch, shorten only a line that exceeds its slot.
+function fitSpeech(input,target,rate){
+ if(input.length<=target)return input;
+ const out=new Int16Array(target);
+ const win=Math.min(Math.round(rate*.045),Math.floor(target/2)),overlap=Math.max(1,Math.round(win*.4)),hop=win-overlap;
+ if(win<16||hop<1){for(let i=0;i<target;i++)out[i]=input[Math.min(input.length-1,Math.round(i*(input.length-1)/Math.max(1,target-1)))];return out;}
+ out.set(input.subarray(0,win));
+ const search=Math.max(4,Math.round(rate*.012)),stride=Math.max(1,Math.round(rate/8000));
+ let lastPos=0;
+ for(let dst=hop;dst<target;dst+=hop){
+  const count=Math.min(win,target-dst),mix=Math.min(overlap,count);
+  const ideal=Math.round(Math.min(1,dst/Math.max(1,target-win))*(input.length-win));
+  const lo=Math.max(lastPos,ideal-search,0),hi=Math.min(input.length-win,ideal+search);
+  let best=Math.min(input.length-win,Math.max(lastPos,ideal)),score=-Infinity;
+  for(let src=lo;src<=hi;src+=stride){
+   let cross=0,powerA=1,powerB=1;
+   for(let k=0;k<mix;k+=stride){const a=out[dst+k],b=input[src+k];cross+=a*b;powerA+=a*a;powerB+=b*b;}
+   const value=cross/Math.sqrt(powerA*powerB)-.015*Math.abs(src-ideal)/search;
+   if(value>score){score=value;best=src;}
+  }
+  if(dst+win>=target)best=Math.max(lastPos,input.length-count);
+  for(let k=0;k<count;k++){const weight=k<mix?(k+1)/(mix+1):1;out[dst+k]=Math.round(out[dst+k]*(1-weight)+input[Math.min(input.length-1,best+k)]*weight);}
+  lastPos=best;
  }
- return {pcm:{samples,sampleRate:rate,duration:length/rate},cues};
+ return out;
+}
+function joinTimedDialogue(parts,rate,duration){
+ if(!parts.every(p=>Number.isFinite(p.at)))throw Error('Zaman kodu eksik.');
+ const length=Math.round(duration*rate),samples=new Int16Array(length),cues=[],adjustments=[];
+ // Preserve every planned start. Only a line that is too long is time-compressed.
+ for(let i=0;i<parts.length;i++){
+  const p=parts[i],start=Math.round(p.at*rate),next=i+1<parts.length?Math.round(parts[i+1].at*rate):length;
+  if(p.sampleRate!==rate||start<0||next<=start||next>length)throw Error('Zamanlama aralığı geçersiz: '+(i+1));
+  let first=0,last=p.samples.length;
+  while(first<last&&Math.abs(p.samples[first])<100)first++;
+  while(last>first&&Math.abs(p.samples[last-1])<100)last--;
+  first=Math.max(0,first-Math.round(rate*.04));last=Math.min(p.samples.length,last+Math.round(rate*.05));
+  const speech=p.samples.subarray(first,last),room=next-start,limit=Math.max(1,room-Math.min(Math.round(rate*.10),Math.floor(room*.03)));
+  const fitted=speech.length>limit?fitSpeech(speech,limit,rate):speech;
+  if(fitted.length<speech.length)adjustments.push({line:i+1,ratio:speech.length/fitted.length});
+  samples.set(fitted,start);
+  cues.push({speaker:p.speaker,text:p.text,start:start/rate,end:(start+fitted.length)/rate});
+ }
+ return {pcm:{samples,sampleRate:rate,duration:length/rate},cues,adjustments};
 }
 function joinDialogue(parts,rate,gapSeconds){
  const gap=Math.round(rate*gapSeconds),len=parts.reduce((sum,p)=>sum+p.samples.length,0)+gap*Math.max(0,parts.length-1);
@@ -527,7 +555,8 @@ $('generate').onclick=async()=>{
     const blob=await fetchVoice(lines[i].text,password,$(lines[i].speaker==='B'?'voiceB':'voiceA').value);parts.push({...lines[i],...await decodeMono(ac,await blob.arrayBuffer())});
    }
    const joined=timedProject&&parts.every(p=>p.at!==null)?joinTimedDialogue(parts,parts[0].sampleRate,GSING_DURATION):joinDialogue(parts,parts[0].sampleRate,Number($('gap').value)/1000);
-   publishAudio(joined.pcm,'Diyalog hazır · '+lines.length+' satır',null,joined.cues);
+   const adjusted=joined.adjustments||[];const max=adjusted.length?Math.max(...adjusted.map(x=>x.ratio)):1;
+   publishAudio(joined.pcm,'Diyalog hazır · '+lines.length+' satır'+(adjusted.length?' · '+adjusted.length+' replik süreye uyarlandı (en fazla %'+Math.round((max-1)*100)+' hız artışı)':''),null,joined.cues);
   }
  }catch(e){status('Fish Audio: '+e.message);}finally{if(ac)await ac.close().catch(()=>{});busy=false;buttons();}
 };
