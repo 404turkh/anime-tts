@@ -14,3 +14,7 @@ Türkçe arayüzlü, İngilizce anime seslendirme ve konuşan karakter video ara
 ## Karşılıklı diyalog
 - Sahne modu: tek karakter, çift karakter (A anlatıcı), A/B diyalog. A ve B ayrı ayrı seçilir. Satırları `A: Hello!` ve `B: Hi!` biçiminde yazın. En fazla 20 satır ve 2000 karakter. Her satır aynı Fish Audio sesiyle ayrı üretilir; gerçek ses uzunlukları kullanılarak sessizlik arasıyla birleştirilir. Bu nedenle konuşan taraf zamanlaması ses uzunluğuna bağlıdır, tahmini metin uzunluğuna değil. WAV/MP3/video çıktısı birleşik ses üzerinden çalışır. MP3 için tarayıcı kodlayıcısı kullanılır.
 - İçe aktarılan sesin A/B zamanlaması bilinmediğinden çift karakter moduna geçilir. Animasyon denemesi API isteği yapmaz. Karşılıklı yön, dinleme tepkileri, ayrı boyut, aralık, yüz ifadeleri ve isteğe bağlı satır altyazısı vardır. Yön verme 2B aynalama, göz konumu ve eğim ile yapılır; gerçek 3B takip değildir.
+
+## Şeffaf video katmanı
+- Varsayılan: şeffaf MOV (QuickTime PNG/RGBA + PCM ses), kare kare yerel tarayıcı üretimi. Arka plan videosu ve önizleme kare deseni dosyaya girmez. 720/1080 uzun kenar, 15/24/30 FPS, 512 MB dosya sınırı. PNG sıkıştırması nedeniyle dosyalar büyük olabilir. Bazı editörler PNG kodekli MOV kabul etmez; bu HEVC-alpha veya ProRes 4444 değildir.
+- Alternatif: yeşil ekran MP4/WebM ve Chroma Key. Normal mod mevcut arka plan videosunu korur. Şeffaf MOV için sunucuya görüntü veya ses yüklenmez. Test örneği FFmpeg ile PNG RGBA ve PCM ses olarak açılmıştır.
