@@ -223,7 +223,69 @@ function yFace(t,a,kind){
 function marisa(t,a){yFace(t,a,'marisa');}
 function reimu(t,a){yFace(t,a,'reimu');}
 
-const rigs={marisa,reimu,honey,momo,yuki,cocoa,sora,hana,piko,mochi};
+
+// Columbina-inspired original floating head, with articulated mouth and feather layers.
+function columbina(t,a){
+ const ink='#493545',skin='#fff1ec',hair='#302938',plum='#a94e79';
+ const emotion=$('emotion').value,active=mode!=='idle'||demo;
+ g.save();g.translate(0,4);
+ // flowing silhouette, dark hair with plum tips
+ let hg=g.createLinearGradient(0,-90,0,106);hg.addColorStop(0,'#282530');hg.addColorStop(.58,'#403047');hg.addColorStop(1,'#a44c78');
+ shape(hg,p=>{p.moveTo(-64,-62);p.bezierCurveTo(-100,-41,-94,48,-89,75);p.quadraticCurveTo(-86,94,-105,102);p.quadraticCurveTo(-57,113,-38,86);p.quadraticCurveTo(0,100,38,86);p.quadraticCurveTo(64,112,105,101);p.quadraticCurveTo(87,89,88,67);p.bezierCurveTo(102,-30,85,-77,24,-91);p.quadraticCurveTo(-25,-101,-64,-62);},ink,2.5);
+ // Six delicate feather wings behind the fringe.
+ for(const d of [-1,1]){
+  g.save();g.translate(d*59,-57);g.scale(d,1);g.rotate(active?Math.sin(t*4)*.025*a:0);
+  for(let i=0;i<3;i++){
+   g.save();g.rotate(-.64+i*.44);const len=53-i*9;
+   let fg=g.createLinearGradient(0,0,len,-20);fg.addColorStop(0,'#c7bfdc');fg.addColorStop(.55,'#fffdfb');fg.addColorStop(1,'#f6effb');
+   shape(fg,p=>{p.moveTo(-8,12);p.bezierCurveTo(7,-12,len-16,-28,len,-22);p.bezierCurveTo(len-3,-7,len-18,11,10,18);p.quadraticCurveTo(0,21,-8,12);},'#8e819e',1.5);
+   stroke('#b6a9c9',1.1,p=>{p.moveTo(4,12);p.quadraticCurveTo(len*.6,0,len-8,-16);});g.restore();
+  }g.restore();
+ }
+ // Rounded cheeks, soft chin, pink undertones.
+ let face=g.createRadialGradient(-12,-24,4,0,8,79);face.addColorStop(0,'#fffaf4');face.addColorStop(1,'#f8d8db');
+ shape(face,p=>{p.moveTo(-70,-26);p.bezierCurveTo(-78,6,-65,48,-30,64);p.quadraticCurveTo(0,83,30,64);p.bezierCurveTo(65,48,78,6,70,-26);p.quadraticCurveTo(0,-66,-70,-26);},ink,2);
+ // delicate sweeping fringe and face-framing locks.
+ shape(hair,p=>{p.moveTo(-79,-9);p.bezierCurveTo(-92,-57,-55,-91,-9,-90);p.bezierCurveTo(49,-101,91,-65,80,-11);p.quadraticCurveTo(66,-18,58,-43);p.quadraticCurveTo(53,-5,36,2);p.quadraticCurveTo(42,-15,26,-51);p.quadraticCurveTo(21,-9,5,-3);p.quadraticCurveTo(9,-24,-6,-55);p.quadraticCurveTo(-19,-13,-40,-5);p.quadraticCurveTo(-34,-25,-39,-43);p.quadraticCurveTo(-57,-11,-79,-9);},ink,2);
+ for(const d of [-1,1]){
+  shape(hg,p=>{p.moveTo(d*61,-41);p.quadraticCurveTo(d*87,-3,d*72,43);p.quadraticCurveTo(d*65,60,d*78,80);p.quadraticCurveTo(d*48,72,d*52,38);p.quadraticCurveTo(d*67,1,d*53,-16);},ink,1.7);
+  stroke(plum,5,p=>{p.moveTo(d*74,7);p.quadraticCurveTo(d*59,36,d*67,56);});
+  // Braided side strands tied with white crossed ribbons.
+  for(let k=0;k<4;k++){
+   g.save();g.translate(d*(76-k*2),46+k*12);g.rotate(d*(k%2?.42:-.42));ellipse(0,0,8,12,k%2?'#67415a':'#432e43',ink,1.1);g.restore();
+  }
+  stroke('#f6edf8',2.5,p=>{p.moveTo(d*68,65);p.lineTo(d*78,81);p.moveTo(d*78,65);p.lineTo(d*68,81);});
+ }
+ for(let i=0;i<4;i++)stroke('#665269',2.6,p=>{const x=-52+i*27;p.moveTo(x,-70);p.quadraticCurveTo(x+8,-55,x-2,-37);});
+ // Her signature serene closed eyes and fine criss-cross lace mask.
+ for(const d of [-1,1]){
+  const x=d*26;
+  stroke('#654453',2.5,p=>{p.moveTo(x-15,9);p.quadraticCurveTo(x,emotion==='happy'?-1:15,x+15,9);});
+  stroke('#654453',1.6,p=>{p.moveTo(x+d*13,10);p.lineTo(x+d*18,6);});
+  soft(d*45,27,16,9,'#ed9fae','#fce1df');
+ }
+ g.save();
+ for(const d of [-1,1]){
+  const x=d*26;
+  shape('rgba(255,253,255,.72)',p=>{p.moveTo(x-24,-3);p.quadraticCurveTo(x,-13,x+24,-3);p.lineTo(x+20,17);p.quadraticCurveTo(x,25,x-20,17);},'#e3d6e4',1.2);
+  for(let k=-1;k<=1;k++){
+   stroke('#fffdfb',2.7,p=>{p.moveTo(x+k*13-7,-3);p.lineTo(x+k*13+7,18);p.moveTo(x+k*13+7,-3);p.lineTo(x+k*13-7,18);});
+   ellipse(x+k*13,7,2.3,2.3,'#d6bdde',null);
+  }
+ }
+ stroke('#fffdfd',3,p=>{p.moveTo(-5,2);p.lineTo(5,13);p.moveTo(5,2);p.lineTo(-5,13);});g.restore();
+ if(emotion==='shy')for(const d of [-1,1])for(let i=0;i<3;i++)stroke('#db8199',1.4,p=>{p.moveTo(d*43-5+i*5,25);p.lineTo(d*43-7+i*5,31);});
+ // Real mouth layer: closed smile, small rounded and larger open shapes.
+ const z=Math.max(a,emotion==='surprised'?.36:0);
+ if(z>.07){let w=6+z*5,hh=2+z*10;ellipse(0,46,w,hh,'#754451','#8f5665',1.2);if(z>.3)ellipse(0,46+hh*.44,w*.65,hh*.34,'#f0a1b3',null);}
+ else stroke('#936473',2,p=>{p.moveTo(-8,45);p.quadraticCurveTo(0,50,8,45);});
+ // Moon jewel, pearly highlights.
+ ellipse(0,-78,7,9,'#e6d5f2','#8b769f',1.2);ellipse(-2,-81,2.4,2.4,'#fff',null);
+ star(-43,-83,5,'#fff5dd');star(43,-83,4,'#f9e8ff');
+ g.restore();
+}
+
+const rigs={columbina,marisa,reimu,honey,momo,yuki,cocoa,sora,hana,piko,mochi};
 let demo=false,demoFrame=0;
 function head(cx,cy,size,t,amp,key=$('character').value){
  const active=mode!=='idle'||demo,intensity=Number($('motion').value)/100;
