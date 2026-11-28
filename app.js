@@ -285,7 +285,90 @@ function columbina(t,a){
  g.restore();
 }
 
-const rigs={columbina,marisa,reimu,honey,momo,yuki,cocoa,sora,hana,piko,mochi};
+
+// Thick-ink super-deformed miniature characters inspired by the supplied GIF.
+// The silhouettes, outfits and face layers are independent original vector drawings.
+function miniInk(fill,draw,width=4.2){shape(fill,draw,'#29232d',width);}
+function miniFace(t,a,light){
+ const ink='#29232d',e=$('emotion').value;
+ const open=expression(t,0)?false:e==='surprised'||(a>.12&&Math.sin(t*6)>0.5);
+ for(const d of [-1,1]){
+  const x=d*23;
+  if(open) {ellipse(x,1,5.3,9.2,ink,null);ellipse(x-1.2,-2,1.8,2.2,'#fff9ef',null);}
+  else stroke(ink,4.2,p=>{p.moveTo(x-9,0);p.quadraticCurveTo(x,-1.5,x+9,-2);});
+  ellipse(d*38,13,8,3.6,'#eab0b4',null);
+ }
+ const z=Math.max(a,e==='surprised'?.35:0);
+ if(z>.08){miniInk('#694550',p=>{p.moveTo(-7,15);p.quadraticCurveTo(0,12,7,15);p.quadraticCurveTo(10,19+z*11,0,20+z*11);p.quadraticCurveTo(-10,19+z*11,-7,15);},2.3);if(z>.3)ellipse(0,20+z*6,4.5,2.5,'#ed99ad',null);}
+ else stroke(ink,2.5,p=>{p.moveTo(-5,17);p.quadraticCurveTo(0,19,5,16);});
+}
+// Nocturne: compact violet-white angel in a side-facing, floating pose.
+function nocturneMini(t,a){
+ const ink='#29232d',skin='#fff1dc',purple='#4b394f',violet='#a56d9e',blue='#a6a9e3',paper='#fbf9f3';
+ const move=mode!=='idle'||demo,wiggle=move&&$('bounce').checked?Math.sin(t*8)*a*3:0;
+ g.save();g.rotate(-.10);
+ // flowing dark hair, side locks and burgundy ends
+ miniInk(purple,p=>{p.moveTo(-73,-67);p.quadraticCurveTo(-93,-42,-84,-12);p.quadraticCurveTo(-84,9,-98,18);p.quadraticCurveTo(-81,25,-69,15);p.quadraticCurveTo(-81,43,-55,58);p.quadraticCurveTo(-12,64,10,42);p.lineTo(67,17);p.quadraticCurveTo(86,-22,62,-65);p.quadraticCurveTo(0,-98,-73,-67);});
+ miniInk(violet,p=>{p.moveTo(-79,1);p.quadraticCurveTo(-79,12,-91,18);p.quadraticCurveTo(-76,23,-65,13);p.quadraticCurveTo(-75,44,-54,53);p.lineTo(-38,36);p.quadraticCurveTo(-57,34,-59,6);},2.8);
+ stroke('#e3cae5',4,p=>{p.moveTo(-66,34);p.lineTo(-40,41);p.moveTo(-56,27);p.lineTo(-57,48);});
+ // wing-like small ear accessories, exaggerated ink silhouette
+ for(const [x,y,rot] of [[-68,-64,-.28],[63,-68,.25]]){
+  g.save();g.translate(x,y);g.rotate(rot);
+  miniInk('#c2b5d8',p=>{p.moveTo(0,16);p.lineTo(-10,-2);p.lineTo(-7,-30);p.quadraticCurveTo(9,-17,18,-4);p.lineTo(13,15);});
+  g.restore();
+ }
+ miniInk('#8d84b4',p=>{p.moveTo(-67,-29);p.lineTo(-95,-20);p.quadraticCurveTo(-107,-13,-91,-6);p.lineTo(-71,-10);});
+ miniInk('#b29dca',p=>{p.moveTo(66,-27);p.quadraticCurveTo(92,-24,92,-14);p.lineTo(74,-8);p.lineTo(61,-16);});
+ // short legs and tiny feet
+ for(const d of [-1,1]){g.save();g.translate(d*21,81);g.rotate(d*.23+wiggle*d*.025);miniInk(skin,p=>{p.moveTo(-12,-12);p.lineTo(12,-11);p.quadraticCurveTo(13,13,0,18);p.quadraticCurveTo(-19,20,-12,-12);});g.restore();}
+ // ruffled layered lilac dress, not a human head crop
+ miniInk(blue,p=>{p.moveTo(-22,20);p.quadraticCurveTo(-48,40,-49,74);p.quadraticCurveTo(-58,91,-34,91);p.quadraticCurveTo(-19,84,-12,91);p.quadraticCurveTo(6,101,20,87);p.quadraticCurveTo(46,98,49,78);p.quadraticCurveTo(40,40,22,20);});
+ miniInk(paper,p=>{p.moveTo(-24,34);p.quadraticCurveTo(-39,49,-42,68);p.quadraticCurveTo(-20,63,-9,82);p.quadraticCurveTo(3,88,12,75);p.quadraticCurveTo(30,66,42,68);p.lineTo(28,33);});
+ miniInk('#fff9f0',p=>{p.moveTo(-25,19);p.lineTo(-38,36);p.quadraticCurveTo(-30,48,-12,44);p.lineTo(0,34);p.lineTo(14,44);p.quadraticCurveTo(32,49,38,35);p.lineTo(24,19);});
+ // hands gather by the face as in a miniature doll pose
+ g.save();g.translate(-34,51);g.rotate(-.72+wiggle*.035);miniInk('#a6a9df',p=>{p.moveTo(-10,-19);p.quadraticCurveTo(-22,-3,-14,15);p.quadraticCurveTo(3,28,14,10);p.lineTo(10,-17);});ellipse(0,-18,11,12,skin,ink,3.2);g.restore();
+ g.save();g.translate(29,49);g.rotate(.55-wiggle*.03);miniInk('#a6a9df',p=>{p.moveTo(-11,-14);p.lineTo(13,-14);p.quadraticCurveTo(20,11,3,20);p.quadraticCurveTo(-19,14,-11,-14);});ellipse(0,-14,11,10,skin,ink,3.2);g.restore();
+ // very large rounded off-axis face
+ g.save();g.translate(3,-21+wiggle*.25);
+ miniInk(skin,p=>{p.moveTo(-61,-23);p.bezierCurveTo(-72,-6,-57,24,-36,36);p.quadraticCurveTo(12,51,55,25);p.quadraticCurveTo(75,14,63,-10);p.quadraticCurveTo(21,-51,-61,-23);});
+ ellipse(-53,12,11,12,skin,ink,3.4);
+ miniFace(t,a,false);
+ miniInk('#372f3b',p=>{p.moveTo(-72,8);p.bezierCurveTo(-88,-20,-73,-61,-38,-66);p.quadraticCurveTo(13,-89,55,-53);p.quadraticCurveTo(74,-35,71,-13);p.quadraticCurveTo(53,-8,31,-31);p.quadraticCurveTo(12,-5,-11,-11);p.lineTo(-30,-28);p.quadraticCurveTo(-32,-8,-51,3);p.quadraticCurveTo(-52,15,-64,19);});
+ stroke('#514457',3.1,p=>{p.moveTo(-55,-43);p.quadraticCurveTo(-62,-24,-57,-12);p.moveTo(28,-56);p.quadraticCurveTo(50,-47,55,-32);});
+ g.restore();bow(0,24,'#514566',.5);
+ g.restore();
+}
+// Pearl: pale-haired, short black dress, big white feather headpiece and red bow.
+function pearlMini(t,a){
+ const ink='#29232d',skin='#fff0d8',silver='#ddd3c5',shade='#bbb3b0',white='#fffaf1';
+ const move=mode!=='idle'||demo,wiggle=move&&$('bounce').checked?Math.sin(t*7)*a*2:0;
+ g.save();g.rotate(.07);
+ // pale bob and curled lock behind the head
+ miniInk(silver,p=>{p.moveTo(-66,-51);p.quadraticCurveTo(-85,-4,-68,24);p.quadraticCurveTo(-89,35,-67,54);p.quadraticCurveTo(-44,70,-25,45);p.quadraticCurveTo(17,61,56,39);p.quadraticCurveTo(79,56,85,31);p.quadraticCurveTo(99,2,77,-19);p.quadraticCurveTo(63,-86,0,-85);p.quadraticCurveTo(-45,-82,-66,-51);});
+ miniInk(shade,p=>{p.moveTo(59,12);p.quadraticCurveTo(88,24,74,47);p.quadraticCurveTo(58,51,51,35);},3);
+ for(const d of [-1,1]){g.save();g.translate(d*24,84);g.rotate(d*.3+wiggle*d*.02);miniInk(skin,p=>{p.moveTo(-11,-13);p.lineTo(12,-13);p.quadraticCurveTo(20,8,10,17);p.quadraticCurveTo(-8,25,-11,-13);});g.restore();}
+ // distinct black bell-shaped outfit with white apron
+ miniInk('#39343c',p=>{p.moveTo(-26,20);p.quadraticCurveTo(-43,38,-55,82);p.lineTo(-27,71);p.quadraticCurveTo(-13,91,0,83);p.quadraticCurveTo(14,93,29,70);p.lineTo(54,83);p.quadraticCurveTo(45,40,26,20);});
+ miniInk(white,p=>{p.moveTo(-20,43);p.quadraticCurveTo(0,50,20,43);p.lineTo(25,65);p.quadraticCurveTo(0,93,-25,65);});
+ g.save();g.translate(-37,50);g.rotate(.48+wiggle*.03);miniInk('#403842',p=>{p.moveTo(-12,-17);p.lineTo(10,-17);p.quadraticCurveTo(17,12,4,24);p.quadraticCurveTo(-16,19,-12,-17);});ellipse(2,19,10,8,skin,ink,3);g.restore();
+ g.save();g.translate(39,44);g.rotate(-.65-wiggle*.04);miniInk('#403842',p=>{p.moveTo(-11,-16);p.lineTo(12,-16);p.quadraticCurveTo(20,7,3,19);p.quadraticCurveTo(-17,14,-11,-16);});ellipse(-1,-15,11,9,skin,ink,3);g.restore();
+ bow(0,26,'#a74455',.61);
+ // bean-shaped head and side-swept hair, wider than Nocturne's
+ g.save();g.translate(-2,-21+wiggle*.2);
+ miniInk(skin,p=>{p.moveTo(-68,-23);p.bezierCurveTo(-79,-7,-66,22,-38,34);p.quadraticCurveTo(4,52,45,37);p.quadraticCurveTo(76,23,68,-8);p.quadraticCurveTo(23,-48,-68,-23);});
+ miniFace(t,a,true);
+ miniInk(silver,p=>{p.moveTo(-73,6);p.bezierCurveTo(-88,-32,-63,-66,-13,-71);p.quadraticCurveTo(41,-81,70,-45);p.quadraticCurveTo(79,-13,62,14);p.quadraticCurveTo(40,5,36,-23);p.quadraticCurveTo(22,-10,6,-11);p.quadraticCurveTo(-6,-15,-12,-40);p.quadraticCurveTo(-24,-8,-38,1);p.lineTo(-44,-15);p.quadraticCurveTo(-51,8,-65,15);});
+ stroke('#b0a7aa',3,p=>{p.moveTo(-48,-47);p.quadraticCurveTo(-60,-26,-54,-17);});
+ // asymmetric oversized headpiece: feathers, violet center and white beads
+ g.save();g.translate(36,-44);g.rotate(-.25+(move?wiggle*.012:0));
+ miniInk('#75627f',p=>{p.moveTo(-20,30);p.quadraticCurveTo(-16,-13,11,-32);p.quadraticCurveTo(37,-18,28,8);p.quadraticCurveTo(20,28,-20,30);});
+ miniInk(white,p=>{p.moveTo(-19,29);p.quadraticCurveTo(-29,7,-22,-6);p.lineTo(-17,-19);p.lineTo(-10,-9);p.quadraticCurveTo(-6,-42,2,-54);p.quadraticCurveTo(15,-48,11,-15);p.quadraticCurveTo(5,12,-19,29);});
+ miniInk(white,p=>{p.moveTo(13,24);p.quadraticCurveTo(37,3,37,-14);p.quadraticCurveTo(53,-7,43,11);p.quadraticCurveTo(33,26,13,24);});
+ ellipse(37,-26,11,13,white,ink,3.4);g.restore();
+ g.restore();g.restore();
+}
+
+const rigs={nocturneMini,pearlMini,columbina,marisa,reimu,honey,momo,yuki,cocoa,sora,hana,piko,mochi};
 let demo=false,demoFrame=0;
 function head(cx,cy,size,t,amp,key=$('character').value){
  const active=mode!=='idle'||demo,intensity=Number($('motion').value)/100;
@@ -322,7 +405,7 @@ function draw(t=0,overrideAmp=null){
  if($('dual').checked){
    sz=Math.min(sz,W*.39);
    const right=position==='right',leftX=sz*.55+18,rightX=W-sz*.55-18;
-   const other=key==='reimu'?'marisa':'reimu';
+   const other=key==='nocturneMini'?'pearlMini':key==='pearlMini'?'nocturneMini':key==='reimu'?'marisa':'reimu';
    head((right?rightX:leftX)+dx,H-sz*.53-12+dy,sz,t,amp,key);
    head((right?leftX:rightX)-dx,H-sz*.53-12+dy,sz,t,0,other);
  }else head(x+dx,H-sz*.53-12+dy,sz,t,amp,key);
