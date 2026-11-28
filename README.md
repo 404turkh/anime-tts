@@ -2,11 +2,11 @@
 
 Türkçe arayüzlü, İngilizce anime seslendirme ve konuşan karakter video aracı. Tek aktif ses motoru Fish Audio, seçili ses Anime Girl (reference ID 0dfcb12204c54dd6beb2d7f89822e76e). Yalnızca s2.1-pro-free kullanılır; ücretli modele otomatik geçiş yapılmaz.
 
-- Kullanıcı tarafından sağlanan iki anime görseli, characters.js içinde sıkıştırılmış WebP portre olarak yer alır. Her biri seçilebilir; ağız hareketi ses genliğine göre çizilir. Bu fonem tabanlı gerçek dudak senkronizasyonu değildir.
+- Luna ve Mika klasik çizimleri geri getirildi. Honey, Momo, Yuki, Cocoa, Sora ve Hana özgün chibi karakterlerdir. Fotoğraf kullanılmaz. Sese bağlı ağız hareketi, göz kırpma, hareket, baş sallama, aynalama, konum ve yeni karakterlerde yüz ifadesi/parıltı ayarları mevcuttur. Fonem tabanlı gerçek dudak senkronizasyonu değildir.
 - WAV/MP3 içe aktarma ve dışa aktarma; Fish Audio'nun orijinal MP3 dosyası doğrudan indirilebilir. Video çıktısı tarayıcının MediaRecorder desteğine göre MP4/WebM.
 - İngilizce metin Fish Audio'ya gönderilir. Video ve içe aktarılan ses tarayıcıda kalır.
 - Canlı site: https://harambro5.com/anime-tts/
 - Cloudflare Worker: harambro-anime-studio. FISH_API_KEY ve STUDIO_ACCESS_PASSWORD yalnızca şifreli Worker Secrets olarak tutulur. GitHub'a veya tarayıcı koduna yazılmaz.
 - Önceki eSpeak, Orpheus ve Qwen seçenekleri aktif web arayüzünden ve canlı Worker'dan kaldırılmıştır. Otomatik kelime altyazısı bu Fish Audio entegrasyonunda bulunmaz.
-- Ücretsiz model erişimi ve ses kullanım hakları sağlayıcının koşullarına tabidir. Görsellerin kullanım hakları ayrıca kontrol edilmelidir.
+- Ücretsiz model erişimi ve ses kullanım hakları sağlayıcının koşullarına tabidir. 
 - Ana stüdyo kodu GPL-3.0-or-later. Üçüncü taraf MP3 kodlayıcısı wasm-media-encoders kendi lisansına tabidir. LICENSE-studio.txt dosyasına bakın.
