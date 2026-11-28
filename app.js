@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const c=$('stage'),a=$('audio'),v=$('video');let g=c.getContext('2d');
 let result,audioURL,videoURL,recording=false,busy=false,mode='idle',start=0,frame=0,originalMP3=null,dialogueCues=[],actorGaze=0,actorBlinkSeed=0,actorMouthShape=0;
 function status(s){$('status').textContent=s;}
-function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('loadGsing').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording||busy;$('galleryTarget').disabled=recording||busy;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution'])$(id).disabled=recording||busy;}
+function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('loadGsing').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording||busy;$('galleryTarget').disabled=recording||busy;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution','voiceA','voiceB'])$(id).disabled=recording||busy;}
 for(const id of ['size','motion','mouth','offsetX','offsetY','sizeB','spacing','gap'])$(id).oninput=()=>{$(id+'Out').value=$(id).value;draw(currentTime());};
 $('sample').onclick=()=>{if($('sceneMode').value==='dialogue'){$('script').value='A: Hey! Welcome to Harambro!\nB: Hi there! Are you ready to get started?\nA: Absolutely! First, open the app library.\nB: Great! Remember to download apps from trusted sources.';return;}$('script').value="I've used Agar.io as an example to demonstrate the installation process. You can follow the same steps with any compatible IPA file. Always download IPA files from trusted sources. Avoid harmful files from unknown websites. If you found this tutorial helpful, don't forget to like the video and subscribe to the channel.";};
 for(const id of ['character','position','emotion','emotionB','characterB','blink','bounce','tilt','mirror','effects','faceIn','reactions','subtitles','nameA','nameB'])$(id).onchange=()=>{updateGallery();draw(currentTime());};
@@ -296,21 +296,23 @@ function columbina(t,a){
 function miniInk(fill,draw,width=4.2){shape(fill,draw,'#29232d',width);}
 function miniFace(t,a,light){
  const ink='#29232d',e=$('emotion').value;
- const open=expression(t,0)?false:e==='surprised'||(actorGaze!==0&&t%4.8<1.2)||(a>.12&&Math.sin(t*6)>0.5);
+ const open=!expression(t,0);
  for(const d of [-1,1]){
   const x=d*23;
   if(open) {ellipse(x+actorGaze*3,1,5.3,9.2,ink,null);ellipse(x+actorGaze*3-1.2,-2,1.8,2.2,'#fff9ef',null);}
   else stroke(ink,4.2,p=>{p.moveTo(x-9,0);p.quadraticCurveTo(x,-1.5,x+9,-2);});
   ellipse(d*38,13,8,3.6,'#eab0b4',null);
  }
- const z=Math.max(a,e==='surprised'?.35:0);
- if(z>.08){miniInk('#694550',p=>{p.moveTo(-7,15);p.quadraticCurveTo(0,12,7,15);p.quadraticCurveTo(10,19+z*11,0,20+z*11);p.quadraticCurveTo(-10,19+z*11,-7,15);},2.3);if(z>.3)ellipse(0,20+z*6,4.5,2.5,'#ed99ad',null);}
- else stroke(ink,2.5,p=>{p.moveTo(-5,17);p.quadraticCurveTo(0,19,5,16);});
+ const z=a;
+ if(z<=.075){stroke(ink,2.5,p=>{p.moveTo(-5,17);p.quadraticCurveTo(0,19,5,16);});}
+ else if(z<.23){ellipse(0,18,4.5,2+z*6,'#694550',ink,1.6);}
+ else if(actorMouthShape===1){ellipse(0,20,4+z*2,4+z*7,'#694550',ink,1.8);if(z>.5)ellipse(0,23,3,2,'#ed99ad',null);}
+ else{const w=actorMouthShape===2?10:7;miniInk('#694550',p=>{p.moveTo(-w,15);p.quadraticCurveTo(0,12,w,15);p.quadraticCurveTo(w+3,19+z*11,0,20+z*11);p.quadraticCurveTo(-w-3,19+z*11,-w,15);},2.3);if(z>.3)ellipse(0,20+z*6,4.5,2.5,'#ed99ad',null);}
 }
 // Nocturne: compact violet-white angel in a side-facing, floating pose.
 function nocturneMini(t,a){
  const ink='#29232d',skin='#fff1dc',purple='#4b394f',violet='#a56d9e',blue='#a6a9e3',paper='#fbf9f3';
- const move=mode!=='idle'||demo,wiggle=move&&$('bounce').checked?Math.sin(t*8)*a*3:0;
+ const wiggle=0;
  g.save();g.rotate(-.10);
  // flowing dark hair, side locks and burgundy ends
  miniInk(purple,p=>{p.moveTo(-73,-67);p.quadraticCurveTo(-93,-42,-84,-12);p.quadraticCurveTo(-84,9,-98,18);p.quadraticCurveTo(-81,25,-69,15);p.quadraticCurveTo(-81,43,-55,58);p.quadraticCurveTo(-12,64,10,42);p.lineTo(67,17);p.quadraticCurveTo(86,-22,62,-65);p.quadraticCurveTo(0,-98,-73,-67);});
@@ -346,7 +348,7 @@ function nocturneMini(t,a){
 // Pearl: pale-haired, short black dress, big white feather headpiece and red bow.
 function pearlMini(t,a){
  const ink='#29232d',skin='#fff0d8',silver='#ddd3c5',shade='#bbb3b0',white='#fffaf1';
- const move=mode!=='idle'||demo,wiggle=move&&$('bounce').checked?Math.sin(t*7)*a*2:0;
+ const wiggle=0;
  g.save();g.rotate(.07);
  // pale bob and curled lock behind the head
  miniInk(silver,p=>{p.moveTo(-66,-51);p.quadraticCurveTo(-85,-4,-68,24);p.quadraticCurveTo(-89,35,-67,54);p.quadraticCurveTo(-44,70,-25,45);p.quadraticCurveTo(17,61,56,39);p.quadraticCurveTo(79,56,85,31);p.quadraticCurveTo(99,2,77,-19);p.quadraticCurveTo(63,-86,0,-85);p.quadraticCurveTo(-45,-82,-66,-51);});
@@ -365,7 +367,7 @@ function pearlMini(t,a){
  miniInk(silver,p=>{p.moveTo(-73,6);p.bezierCurveTo(-88,-32,-63,-66,-13,-71);p.quadraticCurveTo(41,-81,70,-45);p.quadraticCurveTo(79,-13,62,14);p.quadraticCurveTo(40,5,36,-23);p.quadraticCurveTo(22,-10,6,-11);p.quadraticCurveTo(-6,-15,-12,-40);p.quadraticCurveTo(-24,-8,-38,1);p.lineTo(-44,-15);p.quadraticCurveTo(-51,8,-65,15);});
  stroke('#b0a7aa',3,p=>{p.moveTo(-48,-47);p.quadraticCurveTo(-60,-26,-54,-17);});
  // asymmetric oversized headpiece: feathers, violet center and white beads
- g.save();g.translate(36,-44);g.rotate(-.25+(move?wiggle*.012:0));
+ g.save();g.translate(36,-44);g.rotate(-.25);
  miniInk('#75627f',p=>{p.moveTo(-20,30);p.quadraticCurveTo(-16,-13,11,-32);p.quadraticCurveTo(37,-18,28,8);p.quadraticCurveTo(20,28,-20,30);});
  miniInk(white,p=>{p.moveTo(-19,29);p.quadraticCurveTo(-29,7,-22,-6);p.lineTo(-17,-19);p.lineTo(-10,-9);p.quadraticCurveTo(-6,-42,2,-54);p.quadraticCurveTo(15,-48,11,-15);p.quadraticCurveTo(5,12,-19,29);});
  miniInk(white,p=>{p.moveTo(13,24);p.quadraticCurveTo(37,3,37,-14);p.quadraticCurveTo(53,-7,43,11);p.quadraticCurveTo(33,26,13,24);});
@@ -396,7 +398,7 @@ function head(cx,cy,size,t,amp,key=$('character').value,actor=null){
  else {g.scale(size/235,size/235);(rigs[key]||honey)(tt,amp);}
  g.restore();$('emotion').value=savedEmotion;actorGaze=oldGaze;actorBlinkSeed=oldSeed;actorMouthShape=oldShape;
 }
-function sceneUI(){const m=$('sceneMode').value;$('soloPosition').hidden=m!=='solo';$('pairAdvanced').hidden=m==='solo';$('emotionBWrap').hidden=m==='solo';$('actorQuick').hidden=m==='solo';$('galleryTarget').options[1].disabled=m==='solo';if(m==='solo')$('galleryTarget').value='character';updateGallery();$('dual').checked=m!=='solo';$('pairSettings').hidden=m==='solo';$('dialogueHelp').hidden=m!=='dialogue';$('script').placeholder=m==='dialogue'?'A: Hello!\\nB: Hi! How are you?'.replace('\\n','\n'):'İngilizce seslendirme metnini buraya yaz…';draw(currentTime());}
+function sceneUI(){const m=$('sceneMode').value;$('voiceBWrap').hidden=m!=='dialogue';$('soloPosition').hidden=m!=='solo';$('pairAdvanced').hidden=m==='solo';$('emotionBWrap').hidden=m==='solo';$('actorQuick').hidden=m==='solo';$('galleryTarget').options[1].disabled=m==='solo';if(m==='solo')$('galleryTarget').value='character';updateGallery();$('dual').checked=m!=='solo';$('pairSettings').hidden=m==='solo';$('dialogueHelp').hidden=m!=='dialogue';$('script').placeholder=m==='dialogue'?'A: Hello!\\nB: Hi! How are you?'.replace('\\n','\n'):'İngilizce seslendirme metnini buraya yaz…';draw(currentTime());}
 $('sceneMode').onchange=sceneUI;
 function updateGallery(){
  const root=$('avatarGallery');for(const item of root.querySelectorAll('button'))item.setAttribute('aria-pressed',String(item.dataset.avatar===$($('galleryTarget').value||'character').value));
@@ -463,8 +465,8 @@ function paintSubtitle(cue,W,H){
  const shown=lines.slice(0,5),lh=font*1.35,height=shown.length*lh+font*.8,y=H*.70-height/2;
  g.fillStyle='rgba(20,20,29,.78)';g.fillRect(W*.11,y,W*.78,height);g.fillStyle='white';shown.forEach((l,i)=>g.fillText(l,W/2,y+font*.4+lh*(i+.5),W*.74));g.restore();
 }
-async function fetchVoice(text,password){
- const res=await fetch('/anime-tts/api/fish',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Password':password},body:JSON.stringify({text})});
+async function fetchVoice(text,password,voice='original'){
+ const res=await fetch('/anime-tts/api/fish',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Password':password},body:JSON.stringify({text,voice})});
  if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||('İstek başarısız: '+res.status));}
  return res.blob();
 }
@@ -517,12 +519,12 @@ $('generate').onclick=async()=>{
  let lines;try{if(m==='dialogue')lines=parseDialogue(text);if(lines?.some(l=>l.at!==null)&&!timedProject)throw Error('Zaman kodlu Gsing örneğini aç.');if(timedProject&&lines?.some(l=>l.at!==null)&&lines.at(-1).at>=GSING_DURATION)throw Error('Son zaman kodu video süresinin dışında.');}catch(e){return status(e.message);}
  stop();busy=true;buttons();let ac;
  try{
-  if(!lines){status('Anime kız sesi oluşturuluyor…');const blob=await fetchVoice(text,password);await acceptAudio(await blob.arrayBuffer(),'Anime Girl · Fish Audio',blob);}
+  if(!lines){status('Anime kız sesi oluşturuluyor…');const blob=await fetchVoice(text,password,$('voiceA').value);await acceptAudio(await blob.arrayBuffer(),'Anime Girl · Fish Audio',blob);}
   else{
    ac=new (window.AudioContext||window.webkitAudioContext)();const parts=[];
    for(let i=0;i<lines.length;i++){
     status('Diyalog oluşturuluyor: '+(i+1)+' / '+lines.length+' · '+lines[i].speaker);
-    const blob=await fetchVoice(lines[i].text,password);parts.push({...lines[i],...await decodeMono(ac,await blob.arrayBuffer())});
+    const blob=await fetchVoice(lines[i].text,password,$(lines[i].speaker==='B'?'voiceB':'voiceA').value);parts.push({...lines[i],...await decodeMono(ac,await blob.arrayBuffer())});
    }
    const joined=timedProject&&parts.every(p=>p.at!==null)?joinTimedDialogue(parts,parts[0].sampleRate,GSING_DURATION):joinDialogue(parts,parts[0].sampleRate,Number($('gap').value)/1000);
    publishAudio(joined.pcm,'Diyalog hazır · '+lines.length+' satır',null,joined.cues);
@@ -584,7 +586,7 @@ $('galleryTarget').onchange=updateGallery;
 function loadGsingProject(){
  timedProject=true;
  $('sceneMode').value='dialogue';$('script').value=GSING_SCRIPT;
- $('character').value='marisa';$('characterB').value='reimu';$('nameA').value='Marisa';$('nameB').value='Reimu';
+ $('character').value='nocturneMini';$('characterB').value='pearlMini';$('nameA').value='Nocturne';$('nameB').value='Pearl';$('voiceA').value='original';$('voiceB').value='soft';
  $('size').value='23';$('sizeB').value='23';$('spacing').value='80';$('offsetX').value='0';$('offsetY').value='0';$('emotion').value='normal';$('emotionB').value='normal';$('blink').checked=true;$('faceIn').checked=true;$('bounce').checked=false;$('tilt').checked=false;$('reactions').checked=false;$('subtitles').checked=false;$('effects').checked=false;
  for(const id of ['size','sizeB','spacing','offsetX','offsetY'])$(id+'Out').value=$(id).value;
  $('backgroundMode').value='alpha';$('alphaResolution').value='720';$('alphaFps').value='15';
