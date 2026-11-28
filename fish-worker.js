@@ -14,8 +14,10 @@ export async function fishTTS(request,env){
  let p;try{p=JSON.parse(raw);}catch{return json('Geçersiz JSON',400);}
  const text=typeof p?.text==='string'?p.text.trim():'';
  if(!text||text.length>2000)return json('1–2000 karakter gir',400);
+ const voices={original:'0dfcb12204c54dd6beb2d7f89822e76e',soft:'d8f3b4c1199f4568a767ec54112d2b17',bright:'b6cd9e91552f49d9b062e6b82890aef2'};
+ const voice=p?.voice??'original';if(typeof voice!=='string'||!Object.hasOwn(voices,voice))return json('Geçersiz ses seçimi',400);
  try{
-  const upstream=await fetch('https://api.fish.audio/v1/tts',{method:'POST',headers:{Authorization:'Bearer '+env.FISH_API_KEY,'Content-Type':'application/json',model:'s2.1-pro-free'},body:JSON.stringify({text,reference_id:'0dfcb12204c54dd6beb2d7f89822e76e',format:'mp3'}),redirect:'manual'});
+  const upstream=await fetch('https://api.fish.audio/v1/tts',{method:'POST',headers:{Authorization:'Bearer '+env.FISH_API_KEY,'Content-Type':'application/json',model:'s2.1-pro-free'},body:JSON.stringify({text,reference_id:voices[voice],format:'mp3'}),redirect:'manual'});
   if(upstream.status>=300&&upstream.status<400)return json('Fish Audio beklenmeyen yönlendirme döndürdü (HTTP '+upstream.status+').',502);
   if(!upstream.ok){const messages={401:'Fish Audio API anahtarı reddedildi.',402:'Ücretsiz model bu hesapta kullanılamıyor; ücretli modele geçiş kapalı.',403:'Sese veya ücretsiz modele erişim reddedildi.',429:'Fish Audio istek sınırına ulaşıldı.'};return json(messages[upstream.status]||('Fish Audio HTTP hatası: '+upstream.status),upstream.status>=400&&upstream.status<=599?upstream.status:502);}
   const type=upstream.headers.get('Content-Type')||'';if(!type.includes('audio/')&&!type.includes('application/octet-stream'))return json('Beklenmeyen Fish Audio yanıtı',502);
