@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const c=$('stage'),a=$('audio'),v=$('video');let g=c.getContext('2d');
 let result,audioURL,videoURL,recording=false,busy=false,mode='idle',start=0,frame=0,originalMP3=null,dialogueCues=[],actorGaze=0;
 function status(s){$('status').textContent=s;}
-function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing'])$(id).disabled=recording||busy;}
+function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution'])$(id).disabled=recording||busy;}
 for(const id of ['size','motion','mouth','offsetX','offsetY','sizeB','spacing','gap'])$(id).oninput=()=>{$(id+'Out').value=$(id).value;draw(currentTime());};
 $('sample').onclick=()=>{if($('sceneMode').value==='dialogue'){$('script').value='A: Hey! Welcome to Harambro!\nB: Hi there! Are you ready to get started?\nA: Absolutely! First, open the app library.\nB: Great! Remember to download apps from trusted sources.';return;}$('script').value="I've used Agar.io as an example to demonstrate the installation process. You can follow the same steps with any compatible IPA file. Always download IPA files from trusted sources. Avoid harmful files from unknown websites. If you found this tutorial helpful, don't forget to like the video and subscribe to the channel.";};
 for(const id of ['character','position','emotion','emotionB','characterB','blink','bounce','tilt','mirror','effects','faceIn','reactions','subtitles','nameA','nameB'])$(id).onchange=()=>{updateGallery();draw(currentTime());};
@@ -403,10 +403,13 @@ function buildGallery(){
 function stopDemo(){demo=false;cancelAnimationFrame(demoFrame);$('avatarDemo').textContent='Animasyonu dene';}
 $('avatarDemo').onclick=()=>{if(recording||busy)return;if(demo){stopDemo();draw();return;}stop();demo=true;$('avatarDemo').textContent='Denemeyi durdur';let begin=performance.now();const run=now=>{if(!demo)return;let t=(now-begin)/1000;draw(t,Math.pow(Math.max(0,Math.sin(t*13)*.7+Math.sin(t*7)*.3),.6));demoFrame=requestAnimationFrame(run);};demoFrame=requestAnimationFrame(run);};
 function currentTime(){return mode==='timeline'?Math.max(0,performance.now()/1000-start):a.currentTime||0;}
-function total(){return Math.max(result?.duration||0,videoURL&&Number.isFinite(v.duration)?v.duration:0);}
+function total(){return Math.max(result?.duration||0,$('backgroundMode').value==='video'&&videoURL&&Number.isFinite(v.duration)?v.duration:0);}
+function backgroundUI(){const m=$('backgroundMode').value;c.classList.toggle('alpha-stage',m==='alpha');$('alphaOptions').hidden=m!=='alpha';$('export').textContent=m==='alpha'?'Şeffaf MOV indir':m==='green'?'Yeşil ekran video indir':'Videoyu dışa aktar';draw(currentTime());}
+$('backgroundMode').onchange=backgroundUI;
 function draw(t=0,overrideAmp=null){
- let W=c.width,H=c.height;let grad=g.createLinearGradient(0,0,W,H);grad.addColorStop(0,'#ffffff');grad.addColorStop(1,'#ffffff');g.fillStyle=grad;g.fillRect(0,0,W,H);
- if(videoURL&&v.readyState>=2){let scale=Math.min(W/v.videoWidth,H/v.videoHeight);let w=v.videoWidth*scale,h=v.videoHeight*scale;g.fillStyle='#111';g.fillRect(0,0,W,H);g.drawImage(v,(W-w)/2,(H-h)/2,w,h);}
+ let W=c.width,H=c.height,bg=$('backgroundMode').value;g.clearRect(0,0,W,H);
+ if(bg!=='alpha'){g.fillStyle=bg==='green'?'#00ff00':'#ffffff';g.fillRect(0,0,W,H);}
+ if(bg==='video'&&videoURL&&v.readyState>=2){let scale=Math.min(W/v.videoWidth,H/v.videoHeight);let w=v.videoWidth*scale,h=v.videoHeight*scale;g.fillStyle='#111';g.fillRect(0,0,W,H);g.drawImage(v,(W-w)/2,(H-h)/2,w,h);}
  let sz=H*Number($('size').value)/100,position=$('position').value,x=position==='left'?sz*.55+18:position==='right'?W-sz*.55-18:W/2;
  const amp=overrideAmp??(mode==='idle'?0:amplitude(t)),key=$('character').value,dx=W*Number($('offsetX').value)/100,dy=H*Number($('offsetY').value)/100,m=$('sceneMode').value;
  const current=cueAt(t),speaker=m==='dialogue'?(demo?(Math.floor(t/2.5)%2?'B':'A'):current?.speaker):'A';
@@ -496,11 +499,42 @@ $('generate').onclick=async()=>{
 };
 
 a.onplay=()=>{if(recording||mode==='timeline')return;stopDemo();mode='audio';cancelAnimationFrame(frame);tick();buttons();};a.onpause=()=>{if(mode==='audio')stop();};a.onended=()=>{if(mode==='audio')stop();};
-$('preview').onclick=async()=>{stop();mode='timeline';a.currentTime=0;if(videoURL)v.currentTime=0;start=performance.now()/1000;try{await Promise.all([a.play(),videoURL?v.play():Promise.resolve()]);tick();buttons();}catch(e){stop();status('Oynatma başarısız: '+e.message);}};
+$('preview').onclick=async()=>{stop();mode='timeline';a.currentTime=0;if(videoURL&&$('backgroundMode').value==='video')v.currentTime=0;start=performance.now()/1000;try{await Promise.all([a.play(),videoURL&&$('backgroundMode').value==='video'?v.play():Promise.resolve()]);tick();buttons();}catch(e){stop();status('Oynatma başarısız: '+e.message);}};
 $('wav').onclick=()=>download(wav(),'anime-voice.wav');
 $('mp3').onclick=async()=>{if(originalMP3){download(originalMP3,'anime-voice.mp3');return;}busy=true;buttons();try{status('MP3 hazırlanıyor…');const lib=await import('https://cdn.jsdelivr.net/npm/wasm-media-encoders@0.7.0/+esm');const enc=await lib.createMp3Encoder();enc.configure({sampleRate:result.sampleRate,channels:1,bitrate:64});const pcm=Float32Array.from(result.samples,x=>x/32768),parts=[];for(let i=0;i<pcm.length;i+=16384){parts.push(enc.encode([pcm.subarray(i,i+16384)]).slice());}parts.push(enc.finalize().slice());download(new Blob(parts,{type:'audio/mpeg'}),'anime-voice.mp3');status('MP3 hazır.');}catch(e){status('MP3 oluşturulamadı: '+e.message+' · WAV olarak indirebilirsin.');}finally{busy=false;buttons();}};
 let finishRecording;
-$('export').onclick=async()=>{if(recording||busy||!result)return;stop();if(!c.captureStream||!window.MediaRecorder)return status('Bu tarayıcı video dışa aktarmayı desteklemiyor.');let mime=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)return status('Desteklenen video kodlayıcı bulunamadı.');let ac,stream,rec,source,raf,timer,parts=[],cancelled=false,finished=false;recording=true;buttons();$('recordProgress').hidden=false;$('recordProgress').value=0;
+async function exportAlpha(){
+ stop();const fps=Number($('alphaFps').value),longSide=Number($('alphaResolution').value);
+ if(![15,24,30].includes(fps)||![720,1080].includes(longSide)||!result?.duration)return;
+ // Export just the character layer and narration, with no uploaded background video.
+ const before={width:c.width,height:c.height,ratio:c.style.aspectRatio};
+ const scale=longSide/Math.max(c.width,c.height),width=Math.max(2,Math.round(c.width*scale/2)*2),height=Math.max(2,Math.round(c.height*scale/2)*2);
+ const frames=[],count=Math.max(1,Math.ceil(result.duration*fps)),limit=512*1024*1024;
+ let bytes=result.samples.length*2,cancelled=false;
+ if(count>18000)return status('Şeffaf dışa aktarma çok uzun. Daha kısa bir seslendirme seç.');
+ recording=true;mode='timeline';buttons();$('recordProgress').hidden=false;$('recordProgress').value=0;
+ finishRecording=()=>{cancelled=true;status('Dışa aktarma iptal ediliyor…');};
+ try{
+  const {makeAlphaMovie}=await import('./alpha-mov.js?v=1');
+  c.width=width;c.height=height;c.style.aspectRatio=width+'/'+height;
+  for(let i=0;i<count;i++){
+   if(cancelled)break;
+   const t=i/fps;draw(t,amplitude(t));
+   const blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('PNG karesi oluşturulamadı.')),'image/png'));
+   if(cancelled)break;
+   bytes+=blob.size;if(bytes>limit)throw Error('Dosya 512 MB sınırını aşıyor. 720p veya 15 FPS seç ya da daha kısa bir bölüm oluştur.');
+   frames.push(blob);
+   $('recordProgress').value=(i+1)/count;
+   if(i%8===0||i===count-1)status('Şeffaf video hazırlanıyor · %'+Math.round((i+1)*100/count));
+   if(i%8===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  if(cancelled){status('Şeffaf video dışa aktarma iptal edildi.');return;}
+  const mov=makeAlphaMovie(frames,width,height,fps,result.samples,result.sampleRate);
+  download(mov,'anime-overlay-alpha.mov');status('Şeffaf MOV hazır · '+(mov.size/1048576).toFixed(1)+' MB · PNG + PCM ses');
+ }catch(e){status('Şeffaf video oluşturulamadı: '+e.message);}
+ finally{frames.length=0;c.width=before.width;c.height=before.height;c.style.aspectRatio=before.ratio;recording=false;mode='idle';finishRecording=null;$('recordProgress').hidden=true;buttons();draw();}
+}
+$('export').onclick=async()=>{if(recording||busy||!result)return;if($('backgroundMode').value==='alpha')return exportAlpha();stop();if(!c.captureStream||!window.MediaRecorder)return status('Bu tarayıcı video dışa aktarmayı desteklemiyor.');let mime=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)return status('Desteklenen video kodlayıcı bulunamadı.');let ac,stream,rec,source,raf,timer,parts=[],cancelled=false,finished=false;recording=true;buttons();$('recordProgress').hidden=false;$('recordProgress').value=0;
  const cleanup=()=>{cancelAnimationFrame(raf);clearTimeout(timer);try{source?.stop();}catch{}v.pause();stream?.getTracks().forEach(t=>t.stop());ac?.close().catch(()=>{});recording=false;mode='idle';finishRecording=null;$('recordProgress').hidden=true;buttons();draw();};
- try{ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();let buf=ac.createBuffer(1,result.samples.length,result.sampleRate);buf.copyToChannel(Float32Array.from(result.samples,x=>x/32768),0);source=ac.createBufferSource();source.buffer=buf;let dest=ac.createMediaStreamDestination();source.connect(dest);stream=c.captureStream(30);for(let tr of dest.stream.getAudioTracks())stream.addTrack(tr);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};rec.onerror=e=>{cancelled=true;status('Kayıt başarısız: '+(e.error?.message||'kodlayıcı hatası'));cleanup();};rec.onstop=()=>{if(!cancelled&&parts.length){const type=rec.mimeType||mime;download(new Blob(parts,{type}),type.includes('mp4')?'anime-video.mp4':'anime-video.webm');status('Video dışa aktarıldı.');}cleanup();};finishRecording=()=>{if(finished)return;finished=true;cancelled=true;status('Video dışa aktarma iptal edildi.');if(rec.state!=='inactive')rec.stop();else cleanup();};if(videoURL){v.currentTime=0;await v.play();}mode='timeline';start=performance.now()/1000;draw(0);rec.start(500);source.start();let duration=total();let render=()=>{let t=Math.min(duration,Math.max(0,performance.now()/1000-start));draw(t);$('recordProgress').value=t/duration;if(t<duration&&!finished)raf=requestAnimationFrame(render);};render();timer=setTimeout(()=>{if(!finished){finished=true;if(rec.state!=='inactive')rec.stop();}},duration*1000);status('Video dışa aktarılıyor. Bu sekmeyi açık tut.');}catch(e){cancelled=true;status('Video dışa aktarılamadı: '+e.message);if(rec&&rec.state!=='inactive')rec.stop();else cleanup();}};
-buildGallery();sceneUI();buttons();
+ try{ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();let buf=ac.createBuffer(1,result.samples.length,result.sampleRate);buf.copyToChannel(Float32Array.from(result.samples,x=>x/32768),0);source=ac.createBufferSource();source.buffer=buf;let dest=ac.createMediaStreamDestination();source.connect(dest);stream=c.captureStream(30);for(let tr of dest.stream.getAudioTracks())stream.addTrack(tr);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};rec.onerror=e=>{cancelled=true;status('Kayıt başarısız: '+(e.error?.message||'kodlayıcı hatası'));cleanup();};rec.onstop=()=>{if(!cancelled&&parts.length){const type=rec.mimeType||mime;download(new Blob(parts,{type}),($('backgroundMode').value==='green'?'anime-overlay-green':'anime-video')+(type.includes('mp4')?'.mp4':'.webm'));status('Video dışa aktarıldı.');}cleanup();};finishRecording=()=>{if(finished)return;finished=true;cancelled=true;status('Video dışa aktarma iptal edildi.');if(rec.state!=='inactive')rec.stop();else cleanup();};if(videoURL&&$('backgroundMode').value==='video'){v.currentTime=0;await v.play();}mode='timeline';start=performance.now()/1000;draw(0);rec.start(500);source.start();let duration=total();let render=()=>{let t=Math.min(duration,Math.max(0,performance.now()/1000-start));draw(t);$('recordProgress').value=t/duration;if(t<duration&&!finished)raf=requestAnimationFrame(render);};render();timer=setTimeout(()=>{if(!finished){finished=true;if(rec.state!=='inactive')rec.stop();}},duration*1000);status('Video dışa aktarılıyor. Bu sekmeyi açık tut.');}catch(e){cancelled=true;status('Video dışa aktarılamadı: '+e.message);if(rec&&rec.state!=='inactive')rec.stop();else cleanup();}};
+buildGallery();sceneUI();backgroundUI();buttons();
