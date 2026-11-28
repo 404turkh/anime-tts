@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const c=$('stage'),a=$('audio'),v=$('video');let g=c.getContext('2d');
 let result,audioURL,videoURL,recording=false,busy=false,mode='idle',start=0,frame=0,originalMP3=null,dialogueCues=[],actorGaze=0;
 function status(s){$('status').textContent=s;}
-function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution'])$(id).disabled=recording||busy;}
+function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording||busy;$('galleryTarget').disabled=recording||busy;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution'])$(id).disabled=recording||busy;}
 for(const id of ['size','motion','mouth','offsetX','offsetY','sizeB','spacing','gap'])$(id).oninput=()=>{$(id+'Out').value=$(id).value;draw(currentTime());};
 $('sample').onclick=()=>{if($('sceneMode').value==='dialogue'){$('script').value='A: Hey! Welcome to Harambro!\nB: Hi there! Are you ready to get started?\nA: Absolutely! First, open the app library.\nB: Great! Remember to download apps from trusted sources.';return;}$('script').value="I've used Agar.io as an example to demonstrate the installation process. You can follow the same steps with any compatible IPA file. Always download IPA files from trusted sources. Avoid harmful files from unknown websites. If you found this tutorial helpful, don't forget to like the video and subscribe to the channel.";};
 for(const id of ['character','position','emotion','emotionB','characterB','blink','bounce','tilt','mirror','effects','faceIn','reactions','subtitles','nameA','nameB'])$(id).onchange=()=>{updateGallery();draw(currentTime());};
@@ -387,16 +387,16 @@ function head(cx,cy,size,t,amp,key=$('character').value,actor=null){
  if($('effects').checked&&amp>.24){star(-101,-24,7,'#ffe7a0');star(101,-9,6,'#fff3c5');}}
  g.restore();$('emotion').value=savedEmotion;actorGaze=oldGaze;
 }
-function sceneUI(){const m=$('sceneMode').value;$('dual').checked=m!=='solo';$('pairSettings').hidden=m==='solo';$('dialogueHelp').hidden=m!=='dialogue';$('script').placeholder=m==='dialogue'?'A: Hello!\\nB: Hi! How are you?'.replace('\\n','\n'):'İngilizce seslendirme metnini buraya yaz…';draw(currentTime());}
+function sceneUI(){const m=$('sceneMode').value;$('soloPosition').hidden=m!=='solo';$('pairAdvanced').hidden=m==='solo';$('emotionBWrap').hidden=m==='solo';$('actorQuick').hidden=m==='solo';$('galleryTarget').options[1].disabled=m==='solo';if(m==='solo')$('galleryTarget').value='character';updateGallery();$('dual').checked=m!=='solo';$('pairSettings').hidden=m==='solo';$('dialogueHelp').hidden=m!=='dialogue';$('script').placeholder=m==='dialogue'?'A: Hello!\\nB: Hi! How are you?'.replace('\\n','\n'):'İngilizce seslendirme metnini buraya yaz…';draw(currentTime());}
 $('sceneMode').onchange=sceneUI;
 function updateGallery(){
- const root=$('avatarGallery');for(const item of root.querySelectorAll('button'))item.setAttribute('aria-pressed',String(item.dataset.avatar===$('character').value));
+ const root=$('avatarGallery');for(const item of root.querySelectorAll('button'))item.setAttribute('aria-pressed',String(item.dataset.avatar===$($('galleryTarget').value||'character').value));
 }
 function buildGallery(){
  const root=$('avatarGallery');
  for(const opt of $('character').options){const btn=document.createElement('button');btn.type='button';btn.className='avatar-tile';btn.dataset.avatar=opt.value;
  const cv=document.createElement('canvas');cv.width=192;cv.height=192;cv.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=opt.textContent.split(' · ')[0];
- btn.append(cv,label);btn.setAttribute('aria-label',opt.textContent);btn.onclick=()=>{if(recording)return;$('character').value=opt.value;updateGallery();draw(currentTime());};
+ btn.append(cv,label);btn.setAttribute('aria-label',opt.textContent);btn.onclick=()=>{if(recording||busy)return;$($('galleryTarget').value||'character').value=opt.value;updateGallery();draw(currentTime());};
  const prev=g;g=cv.getContext('2d');try{head(96,96,181,0,0,opt.value);}finally{g=prev;}root.append(btn);}
  updateGallery();
 }
@@ -404,7 +404,7 @@ function stopDemo(){demo=false;cancelAnimationFrame(demoFrame);$('avatarDemo').t
 $('avatarDemo').onclick=()=>{if(recording||busy)return;if(demo){stopDemo();draw();return;}stop();demo=true;$('avatarDemo').textContent='Denemeyi durdur';let begin=performance.now();const run=now=>{if(!demo)return;let t=(now-begin)/1000;draw(t,Math.pow(Math.max(0,Math.sin(t*13)*.7+Math.sin(t*7)*.3),.6));demoFrame=requestAnimationFrame(run);};demoFrame=requestAnimationFrame(run);};
 function currentTime(){return mode==='timeline'?Math.max(0,performance.now()/1000-start):a.currentTime||0;}
 function total(){return Math.max(result?.duration||0,$('backgroundMode').value==='video'&&videoURL&&Number.isFinite(v.duration)?v.duration:0);}
-function backgroundUI(){const m=$('backgroundMode').value;c.classList.toggle('alpha-stage',m==='alpha');$('alphaOptions').hidden=m!=='alpha';$('export').textContent=m==='alpha'?'Şeffaf MOV indir':m==='green'?'Yeşil ekran video indir':'Videoyu dışa aktar';draw(currentTime());}
+function backgroundUI(){const m=$('backgroundMode').value;$('uploadWrap').hidden=m!=='video';$('formatTag').textContent=m==='alpha'?'Şeffaf MOV':m==='green'?'Yeşil ekran':'Normal video';c.classList.toggle('alpha-stage',m==='alpha');$('alphaOptions').hidden=m!=='alpha';$('export').textContent=m==='alpha'?'Şeffaf MOV indir':m==='green'?'Yeşil ekran video indir':'Videoyu dışa aktar';draw(currentTime());}
 $('backgroundMode').onchange=backgroundUI;
 function draw(t=0,overrideAmp=null){
  let W=c.width,H=c.height,bg=$('backgroundMode').value;g.clearRect(0,0,W,H);
@@ -537,4 +537,16 @@ async function exportAlpha(){
 $('export').onclick=async()=>{if(recording||busy||!result)return;if($('backgroundMode').value==='alpha')return exportAlpha();stop();if(!c.captureStream||!window.MediaRecorder)return status('Bu tarayıcı video dışa aktarmayı desteklemiyor.');let mime=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)return status('Desteklenen video kodlayıcı bulunamadı.');let ac,stream,rec,source,raf,timer,parts=[],cancelled=false,finished=false;recording=true;buttons();$('recordProgress').hidden=false;$('recordProgress').value=0;
  const cleanup=()=>{cancelAnimationFrame(raf);clearTimeout(timer);try{source?.stop();}catch{}v.pause();stream?.getTracks().forEach(t=>t.stop());ac?.close().catch(()=>{});recording=false;mode='idle';finishRecording=null;$('recordProgress').hidden=true;buttons();draw();};
  try{ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();let buf=ac.createBuffer(1,result.samples.length,result.sampleRate);buf.copyToChannel(Float32Array.from(result.samples,x=>x/32768),0);source=ac.createBufferSource();source.buffer=buf;let dest=ac.createMediaStreamDestination();source.connect(dest);stream=c.captureStream(30);for(let tr of dest.stream.getAudioTracks())stream.addTrack(tr);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000});rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};rec.onerror=e=>{cancelled=true;status('Kayıt başarısız: '+(e.error?.message||'kodlayıcı hatası'));cleanup();};rec.onstop=()=>{if(!cancelled&&parts.length){const type=rec.mimeType||mime;download(new Blob(parts,{type}),($('backgroundMode').value==='green'?'anime-overlay-green':'anime-video')+(type.includes('mp4')?'.mp4':'.webm'));status('Video dışa aktarıldı.');}cleanup();};finishRecording=()=>{if(finished)return;finished=true;cancelled=true;status('Video dışa aktarma iptal edildi.');if(rec.state!=='inactive')rec.stop();else cleanup();};if(videoURL&&$('backgroundMode').value==='video'){v.currentTime=0;await v.play();}mode='timeline';start=performance.now()/1000;draw(0);rec.start(500);source.start();let duration=total();let render=()=>{let t=Math.min(duration,Math.max(0,performance.now()/1000-start));draw(t);$('recordProgress').value=t/duration;if(t<duration&&!finished)raf=requestAnimationFrame(render);};render();timer=setTimeout(()=>{if(!finished){finished=true;if(rec.state!=='inactive')rec.stop();}},duration*1000);status('Video dışa aktarılıyor. Bu sekmeyi açık tut.');}catch(e){cancelled=true;status('Video dışa aktarılamadı: '+e.message);if(rec&&rec.state!=='inactive')rec.stop();else cleanup();}};
+const studioTabs=['Voice','Characters','Export'];
+function openStudioTab(which,focus=false){
+ for(const key of studioTabs){
+  const active=key===which,tab=$('tab'+key);
+  tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;
+  $('pane'+key).hidden=!active;
+  if(active&&focus)tab.focus();
+ }
+}
+studioTabs.forEach((key,index)=>{const tab=$('tab'+key);tab.onclick=()=>openStudioTab(key);tab.onkeydown=e=>{let next=e.key==='ArrowRight'?(index+1)%3:e.key==='ArrowLeft'?(index+2)%3:e.key==='Home'?0:e.key==='End'?2:null;if(next!==null){e.preventDefault();openStudioTab(studioTabs[next],true);}};});
+$('galleryTarget').onchange=updateGallery;
+
 buildGallery();sceneUI();backgroundUI();buttons();
