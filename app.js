@@ -3,9 +3,9 @@ const $=id=>document.getElementById(id);
 const c=$('stage'),a=$('audio'),v=$('video');let g=c.getContext('2d');
 let result,audioURL,videoURL,recording=false,busy=false,mode='idle',start=0,frame=0,originalMP3=null,dialogueCues=[],actorGaze=0,actorBlinkSeed=0,actorMouthShape=0;
 function status(s){$('status').textContent=s;}
-function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;$('loadGsing').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording||busy;$('galleryTarget').disabled=recording||busy;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution','voiceA','voiceB'])$(id).disabled=recording||busy;}
+function buttons(){for(const id of ['wav','mp3','preview','export'])$(id).disabled=busy||!result||recording;$('generate').disabled=busy||recording;$('script').disabled=busy||recording;$('sample').disabled=busy||recording;if($('targetDuration'))$('targetDuration').disabled=busy||recording;$('upload').disabled=recording;$('audioImport').disabled=busy||recording;$('studioPassword').disabled=busy||recording;$('avatarDemo').disabled=busy||recording;for(const tile of $('avatarGallery').querySelectorAll('button'))tile.disabled=recording||busy;$('galleryTarget').disabled=recording||busy;$('stop').disabled=mode==='idle'&&!recording;for(const id of ['character','position','size','emotion','motion','mouth','blink','bounce','tilt','mirror','effects','offsetX','offsetY','dual','sceneMode','characterB','emotionB','faceIn','reactions','subtitles','gap','nameA','nameB','sizeB','spacing','backgroundMode','alphaFps','alphaResolution','voiceA','voiceB'])$(id).disabled=recording||busy;}
 for(const id of ['size','motion','mouth','offsetX','offsetY','sizeB','spacing','gap'])$(id).oninput=()=>{$(id+'Out').value=$(id).value;draw(currentTime());};
-$('sample').onclick=()=>{if($('sceneMode').value==='dialogue'){$('script').value='A: Hey! Welcome to Harambro!\nB: Hi there! Are you ready to get started?\nA: Absolutely! First, open the app library.\nB: Great! Remember to download apps from trusted sources.';return;}$('script').value="I've used Agar.io as an example to demonstrate the installation process. You can follow the same steps with any compatible IPA file. Always download IPA files from trusted sources. Avoid harmful files from unknown websites. If you found this tutorial helpful, don't forget to like the video and subscribe to the channel.";};
+$('sample').onclick=()=>{if($('targetDuration'))$('targetDuration').value='';$('script').value=$('sceneMode').value==='dialogue'?"A: Hey! Am I cute?\nB: Of course you are!\nA: Really?!\nB: Yeah... when you're sleeping.\nA: HEYYY! You're so mean!\nB: Hehehe! Love you too!":"Hey there! I hope your day is full of little happy moments. Remember to smile!";};
 for(const id of ['character','position','emotion','emotionB','characterB','blink','bounce','tilt','mirror','effects','faceIn','reactions','subtitles','nameA','nameB'])$(id).onchange=()=>{updateGallery();draw(currentTime());};
 function download(blob,name){let u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=name;document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 function wav(){let samples=result.samples,rate=result.sampleRate,buf=new ArrayBuffer(44+samples.length*2),d=new DataView(buf);function str(p,s){for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));}str(0,'RIFF');d.setUint32(4,36+samples.length*2,true);str(8,'WAVE');str(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,rate,true);d.setUint32(28,rate*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);str(36,'data');d.setUint32(40,samples.length*2,true);for(let i=0;i<samples.length;i++)d.setInt16(44+i*2,samples[i],true);return new Blob([buf],{type:'audio/wav'});}
@@ -398,7 +398,7 @@ function head(cx,cy,size,t,amp,key=$('character').value,actor=null){
  else {g.scale(size/235,size/235);(rigs[key]||honey)(tt,amp);}
  g.restore();$('emotion').value=savedEmotion;actorGaze=oldGaze;actorBlinkSeed=oldSeed;actorMouthShape=oldShape;
 }
-function sceneUI(){const m=$('sceneMode').value;$('voiceBWrap').hidden=m!=='dialogue';$('soloPosition').hidden=m!=='solo';$('pairAdvanced').hidden=m==='solo';$('emotionBWrap').hidden=m==='solo';$('actorQuick').hidden=m==='solo';$('galleryTarget').options[1].disabled=m==='solo';if(m==='solo')$('galleryTarget').value='character';updateGallery();$('dual').checked=m!=='solo';$('pairSettings').hidden=m==='solo';$('dialogueHelp').hidden=m!=='dialogue';$('script').placeholder=m==='dialogue'?'A: Hello!\\nB: Hi! How are you?'.replace('\\n','\n'):'İngilizce seslendirme metnini buraya yaz…';draw(currentTime());}
+function sceneUI(){const m=$('sceneMode').value;$('voiceBWrap').hidden=m!=='dialogue';$('soloPosition').hidden=m!=='solo';$('pairAdvanced').hidden=m==='solo';$('emotionBWrap').hidden=m==='solo';$('actorQuick').hidden=m==='solo';$('galleryTarget').options[1].disabled=m==='solo';if(m==='solo')$('galleryTarget').value='character';updateGallery();$('dual').checked=m!=='solo';$('pairSettings').hidden=m==='solo';$('dialogueHelp').hidden=m!=='dialogue';if($('timingSettings'))$('timingSettings').hidden=m!=='dialogue';$('script').placeholder=m==='dialogue'?'A: Hello!\\nB: Hi! How are you?'.replace('\\n','\n'):'İngilizce seslendirme metnini buraya yaz…';draw(currentTime());}
 $('sceneMode').onchange=sceneUI;
 function updateGallery(){
  const root=$('avatarGallery');for(const item of root.querySelectorAll('button'))item.setAttribute('aria-pressed',String(item.dataset.avatar===$($('galleryTarget').value||'character').value));
@@ -444,20 +444,28 @@ $('upload').onchange=()=>{stop();if(videoURL)URL.revokeObjectURL(videoURL);video
 v.onloadeddata=()=>{let scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));c.width=Math.max(2,Math.floor(v.videoWidth*scale/2)*2);c.height=Math.max(2,Math.floor(v.videoHeight*scale/2)*2);c.style.aspectRatio=c.width+'/'+c.height;draw();};
 v.onerror=()=>status('Seçilen video bu tarayıcıda açılamıyor.');
 function cueAt(t){return dialogueCues.find(q=>t>=q.start&&t<q.end)||null;}
-const GSING_DURATION=167.055,GSING_SCRIPT="[00:00.200] A: Hi! Let's install IPAs with Gsing on iPhone or iPad.\n[00:05.900] B: No computer needed?\n[00:08.600] A: Exactly! In Safari, open Harambro five dot com. In iOS Store, tap Install on the Gsing card labeled Certificate: Ecolab Inc.\n[00:18.700] B: Then confirm, right?\n[00:22.100] A: Exactly! Return to the home screen and wait for Gsing to install.\n[00:33.200] B: Don't we need to trust the developer first?\n[00:38.000] A: Right! Open Settings, General, then VPN and Device Management. Select the developer profile, tap Allow and Restart.\n[00:51.500] B: Got it! After restarting, we check the developer profile.\n[01:01.000] A: Now we can open Gsing. As you can see, the library is empty.\n[01:09.800] B: Shall we try a game?\n[01:13.000] A: Good idea! Return to our app library. There are apps and games in different categories.\n[01:29.700] B: I'll choose Agar.io Shark two point zero point zero. Let's see how easy it is to install!\n[01:41.200] A: Back in Gsing, tap the plus button and import the IPA we downloaded.\n[01:51.800] B: What's next?\n[01:55.000] A: Select the app, check the certificate, and start signing.\n[02:04.000] B: That was easy!\n[02:07.200] A: Almost done! Confirm the installation prompt. Gsing takes care of the rest.\n[02:20.000] B: Look, the game icon is on the home screen! Let's wait for it to finish installing.\n[02:31.800] A: Agar.io is just our example. You can install other compatible IPAs the same way. Always use trusted sources.\n[02:42.500] B: See you next time! Like and subscribe!";
-let timedProject=false;
 function parseDialogue(text){
- const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),out=[];
- for(const line of lines){
-  const m=line.match(/^(?:\[(\d{1,2}):([0-5]\d(?:\.\d{1,3})?)\]\s*)?([AB])\s*:\s*(.+)$/i);
-  if(!m)throw Error('Her satır A: veya B: ile başlamalı. İsteğe bağlı [00:00.000] zaman kodu kullanılabilir.');
-  out.push({speaker:m[3].toUpperCase(),text:m[4].trim(),at:m[1]===undefined?null:Number(m[1])*60+Number(m[2])});
+ const out=[];
+ const stamp=String.raw`(?:\[(\d{1,3}):([0-5]\d(?:[.,]\d{1,3})?)\]|(\d{1,3}):([0-5]\d(?:[.,]\d{1,3})?))`;
+ const before=new RegExp('^'+stamp+'\\s*([AB])\\s*:\\s*(.+)$','i');
+ const after=new RegExp('^([AB])\\s*:\\s*'+stamp+'\\s*(.+)$','i');
+ const plain=/^([AB])\s*:\s*(.+)$/i;
+ let prev=-1;
+ for(const [i,raw] of text.split(/\r?\n/).entries()){
+  const line=raw.trim();if(!line)continue;
+  const x=line.match(before),y=x?null:line.match(after),z=x||y?null:line.match(plain);
+  if(!x&&!y&&!z)throw Error((i+1)+'. satır: A: veya B: yaz. Zaman kodu isteğe bağlıdır.');
+  const speaker=(x?x[5]:y?y[1]:z[1]).toUpperCase(),speech=(x?x[6]:y?y[6]:z[2]).trim();
+  const minutes=x?(x[1]??x[3]):y?(y[2]??y[4]):null,seconds=x?(x[2]??x[4]):y?(y[3]??y[5]):null;
+  const at=minutes===null?null:Number(minutes)*60+Number(seconds.replace(',','.'));
+  if(!speech||/^\[?\d{1,3}:/.test(speech))throw Error((i+1)+'. satır: Geçerli bir replik veya zaman kodu gir.');
+  if(at!==null){if(!Number.isFinite(at)||at>=600||at<=prev)throw Error((i+1)+'. satır: Zaman kodları artan sırada ve 10 dakikanın altında olmalı.');prev=at;}
+  out.push({speaker,text:speech,at});
  }
  if(!out.length||out.length>20)throw Error('Diyalog 1–20 konuşma satırı içermeli.');
- const timed=out.some(l=>l.at!==null);
- if(timed&&out.some((l,i)=>l.at===null||(i>0&&l.at<=out[i-1].at)))throw Error('Zaman kodları tüm satırlarda bulunmalı ve artan sırada olmalı.');
  return out;
 }
+function timeLabel(t){const ms=Math.round(t*1000);return String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');}
 function paintSubtitle(cue,W,H){
  const name=(cue.speaker==='A'?$('nameA').value:$('nameB').value).trim()||cue.speaker;
  g.save();const font=Math.max(16,Math.round(H*.035));g.font='600 '+font+'px system-ui';g.textAlign='center';g.textBaseline='middle';
@@ -483,7 +491,7 @@ async function decodeMono(ac,bytes){
 function publishAudio(pcm,description,mp3=null,cues=[]){
  result={...pcm,events:[]};dialogueCues=cues;originalMP3=mp3;
  if(audioURL)URL.revokeObjectURL(audioURL);audioURL=URL.createObjectURL(wav());a.src=audioURL;a.hidden=false;
- status(description+' · '+pcm.duration.toFixed(1)+' saniye');draw();
+ if($('timingPreview')){$('timingPreview').hidden=!cues.length;$('timingOutput').value=cues.map(q=>'['+timeLabel(q.start)+'] '+q.speaker+': '+q.text).join('\n');}status(description+' · '+pcm.duration.toFixed(1)+' saniye');draw();
 }
 async function acceptAudio(bytes,description,mp3=null){const ac=new (window.AudioContext||window.webkitAudioContext)();try{publishAudio(await decodeMono(ac,bytes),description,mp3);}finally{await ac.close();}}
 // Waveform-similarity overlap-add: keep local pitch, shorten only a line that exceeds its slot.
@@ -512,23 +520,39 @@ function fitSpeech(input,target,rate){
  }
  return out;
 }
-function joinTimedDialogue(parts,rate,duration){
- if(!parts.every(p=>Number.isFinite(p.at)))throw Error('Zaman kodu eksik.');
- const length=Math.round(duration*rate),samples=new Int16Array(length),cues=[],adjustments=[];
- // Preserve every planned start. Only a line that is too long is time-compressed.
- for(let i=0;i<parts.length;i++){
-  const p=parts[i],start=Math.round(p.at*rate),next=i+1<parts.length?Math.round(parts[i+1].at*rate):length;
-  if(p.sampleRate!==rate||start<0||next<=start||next>length)throw Error('Zamanlama aralığı geçersiz: '+(i+1));
-  let first=0,last=p.samples.length;
-  while(first<last&&Math.abs(p.samples[first])<100)first++;
-  while(last>first&&Math.abs(p.samples[last-1])<100)last--;
-  first=Math.max(0,first-Math.round(rate*.04));last=Math.min(p.samples.length,last+Math.round(rate*.05));
-  const speech=p.samples.subarray(first,last),room=next-start,limit=Math.max(1,room-Math.min(Math.round(rate*.10),Math.floor(room*.03)));
-  const fitted=speech.length>limit?fitSpeech(speech,limit,rate):speech;
-  if(fitted.length<speech.length)adjustments.push({line:i+1,ratio:speech.length/fitted.length});
-  samples.set(fitted,start);
-  cues.push({speaker:p.speaker,text:p.text,start:start/rate,end:(start+fitted.length)/rate});
+function joinTimedDialogue(parts,rate,duration,gapSeconds){
+ const cues=[],adjustments=[],chunks=[];let offset=0;
+ if(parts.some(p=>p.sampleRate!==rate))throw Error('Ses örnekleme hızı uyumsuz.');
+ const gap=Math.round(rate*gapSeconds);
+ for(let i=0;i<parts.length;){
+  const start=parts[i].at!==null?Math.round(parts[i].at*rate):offset;
+  let j=i+1;while(j<parts.length&&parts[j].at===null)j++;
+  const end=j<parts.length?Math.round(parts[j].at*rate):duration!==null?Math.round(duration*rate):null;
+  const group=parts.slice(i,j),speech=group.map(p=>{
+   let first=0,last=p.samples.length;
+   while(first<last&&Math.abs(p.samples[first])<100)first++;
+   while(last>first&&Math.abs(p.samples[last-1])<100)last--;
+   return p.samples.subarray(Math.max(0,first-Math.round(rate*.04)),Math.min(p.samples.length,last+Math.round(rate*.05)));
+  });
+  const room=end===null?null:end-start;
+  if(start<offset||(room!==null&&room<group.length))throw Error('Zamanlama aralığı çok kısa: '+(i+1)+'. satır.');
+  const natural=speech.reduce((n,p)=>n+Math.max(1,p.length),0);
+  const effectiveGap=room===null?gap:Math.min(gap,Math.floor(Math.max(0,room-group.length)/Math.max(1,group.length-1)),Math.floor(room*.15/Math.max(1,group.length-1)));
+  const available=room===null?natural:Math.min(natural,room-effectiveGap*(group.length-1));
+  let remaining=available,remainingNatural=natural;offset=start;
+  for(let k=0;k<group.length;k++){
+   const p=group[k],raw=speech[k],weight=Math.max(1,raw.length);
+   const limit=Math.min(weight,Math.max(1,Math.min(remaining-(group.length-k-1),Math.floor(remaining*weight/remainingNatural))));
+   const fitted=raw.length>limit?fitSpeech(raw,limit,rate):raw.length?raw:new Int16Array(1);
+   if(fitted.length<raw.length)adjustments.push({line:i+k+1,ratio:raw.length/fitted.length});
+   chunks.push({start:offset,samples:fitted});cues.push({speaker:p.speaker,text:p.text,start:offset/rate,end:(offset+fitted.length)/rate});
+   offset+=fitted.length+(k<group.length-1?effectiveGap:0);remaining-=limit;remainingNatural-=weight;
+  }
+  i=j;
  }
+ const length=duration===null?offset:Math.round(duration*rate);
+ if(length>rate*600||offset>length)throw Error('Ses süresi 10 dakikayı aşıyor.');
+ const samples=new Int16Array(length);for(const chunk of chunks)samples.set(chunk.samples,chunk.start);
  return {pcm:{samples,sampleRate:rate,duration:length/rate},cues,adjustments};
 }
 function joinDialogue(parts,rate,gapSeconds){
@@ -544,7 +568,7 @@ $('generate').onclick=async()=>{
  if(!text||text.length>2000)return status('Her seferinde 1–2000 karakter İngilizce metin gir.');
  if(!password)return status('Stüdyo erişim şifreni gir.');
  if(location.hostname!=='harambro5.com')return status('Fish Audio yalnızca Harambro üzerindeki stüdyoda kullanılabilir.');
- let lines;try{if(m==='dialogue')lines=parseDialogue(text);if(lines?.some(l=>l.at!==null)&&!timedProject)throw Error('Zaman kodlu Gsing örneğini aç.');if(timedProject&&lines?.some(l=>l.at!==null)&&lines.at(-1).at>=GSING_DURATION)throw Error('Son zaman kodu video süresinin dışında.');}catch(e){return status(e.message);}
+ let lines,target=null;try{if(m==='dialogue'){lines=parseDialogue(text);const raw=$('targetDuration')?.value.trim()||'';if(raw){target=Number(raw);if(!Number.isFinite(target)||target<=0||target>600)throw Error('Hedef süre 0–600 saniye arasında olmalı.');if(lines.some(l=>l.at!==null&&l.at>=target))throw Error('Son zaman kodu hedef süreden önce olmalı.');}if(lines[0].at===null&&lines.some(l=>l.at===0))throw Error('00:00 zaman kodu ilk repliğe ait olmalı.');}}catch(e){return status(e.message);}
  stop();busy=true;buttons();let ac;
  try{
   if(!lines){status('Anime kız sesi oluşturuluyor…');const blob=await fetchVoice(text,password,$('voiceA').value);await acceptAudio(await blob.arrayBuffer(),'Anime Girl · Fish Audio',blob);}
@@ -554,7 +578,7 @@ $('generate').onclick=async()=>{
     status('Diyalog oluşturuluyor: '+(i+1)+' / '+lines.length+' · '+lines[i].speaker);
     const blob=await fetchVoice(lines[i].text,password,$(lines[i].speaker==='B'?'voiceB':'voiceA').value);parts.push({...lines[i],...await decodeMono(ac,await blob.arrayBuffer())});
    }
-   const joined=timedProject&&parts.every(p=>p.at!==null)?joinTimedDialogue(parts,parts[0].sampleRate,GSING_DURATION):joinDialogue(parts,parts[0].sampleRate,Number($('gap').value)/1000);
+   const gap=Number($('gap').value)/1000;const joined=target!==null||parts.some(p=>p.at!==null)?joinTimedDialogue(parts,parts[0].sampleRate,target,gap):joinDialogue(parts,parts[0].sampleRate,gap);
    const adjusted=joined.adjustments||[];const max=adjusted.length?Math.max(...adjusted.map(x=>x.ratio)):1;
    publishAudio(joined.pcm,'Diyalog hazır · '+lines.length+' satır'+(adjusted.length?' · '+adjusted.length+' replik süreye uyarlandı (en fazla %'+Math.round((max-1)*100)+' hız artışı)':''),null,joined.cues);
   }
@@ -612,19 +636,4 @@ function openStudioTab(which,focus=false){
 studioTabs.forEach((key,index)=>{const tab=$('tab'+key);tab.onclick=()=>openStudioTab(key);tab.onkeydown=e=>{let next=e.key==='ArrowRight'?(index+1)%3:e.key==='ArrowLeft'?(index+2)%3:e.key==='Home'?0:e.key==='End'?2:null;if(next!==null){e.preventDefault();openStudioTab(studioTabs[next],true);}};});
 $('galleryTarget').onchange=updateGallery;
 
-function loadGsingProject(){
- timedProject=true;
- $('sceneMode').value='dialogue';$('script').value=GSING_SCRIPT;
- $('character').value='nocturneMini';$('characterB').value='pearlMini';$('nameA').value='Nocturne';$('nameB').value='Pearl';$('voiceA').value='original';$('voiceB').value='soft';
- $('size').value='23';$('sizeB').value='23';$('spacing').value='80';$('offsetX').value='0';$('offsetY').value='0';$('emotion').value='normal';$('emotionB').value='normal';$('blink').checked=true;$('faceIn').checked=true;$('bounce').checked=false;$('tilt').checked=false;$('reactions').checked=false;$('subtitles').checked=false;$('effects').checked=false;
- for(const id of ['size','sizeB','spacing','offsetX','offsetY'])$(id+'Out').value=$(id).value;
- $('backgroundMode').value='alpha';$('alphaResolution').value='720';$('alphaFps').value='15';
- c.width=1280;c.height=894;c.style.aspectRatio='1280/894';
- $('projectNotice').hidden=false;$('projectNotice').textContent='Gsing eğitim videosu · 02:47 · 20 soru-cevap satırı. Şifreni gir ve Ses oluştur düğmesine bas.';
- sceneUI();backgroundUI();status('Gsing örneği hazır. Ses henüz oluşturulmadı.');
-}
-$('loadGsing').onclick=()=>{if(busy||recording)return;stop();loadGsingProject();};
-const ordinarySample=$('sample').onclick;
-$('sample').onclick=()=>{if(timedProject){loadGsingProject();return;}ordinarySample();};
 buildGallery();sceneUI();backgroundUI();buttons();
-if(new URLSearchParams(location.search).get('project')==='gsing-tutorial')loadGsingProject();
