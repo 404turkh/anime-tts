@@ -49,20 +49,19 @@ function renderDialogueRows(){
   remove.setAttribute('aria-label',(i+1)+'. konuşmayı sil');tools.append(time,up,down,remove);
   const actual=element('span','dialogue-actual');actual.hidden=true;card.append(top,area,tools,manual,actual);root.append(card);
  });
- $('dialogueCount').textContent=dialogueRows.length+' / 20';
- $('addLeft').dataset.unavailable=$('addRight').dataset.unavailable=dialogueRows.length>=20?'1':'0';
+ $('dialogueCount').textContent=dialogueRows.length+' konuşma';
+ $('addLeft').dataset.unavailable=$('addRight').dataset.unavailable='0';
  updateDialogueNames();lockDialogueEditor();
 }
 function addDialogueRow(speaker){
- if(busy||recording||dialogueRows.length>=20)return;
+ if(busy||recording)return;
  dialogueRows.push({speaker,text:'',manual:false,seconds:''});clearDialogueTiming();renderDialogueRows();$('dialogueRows').lastElementChild.querySelector('textarea').focus();
 }
 function collectDialogueRows(rows,target){
- if(!rows.length||rows.length>20)throw Error('1–20 konuşma ekle.');
- let prev=-1,total=0;
+ if(!rows.length)throw Error('En az bir konuşma ekle.');
+ let prev=-1;
  return rows.map((r,i)=>{
   const text=r.text.trim();if(!text)throw Error((i+1)+'. konuşmanın metnini yaz.');
-  total+=text.length;if(total>2000)throw Error('Konuşmaların toplamı 2000 karakteri geçmemeli.');
   let at=null;
   if(r.manual){
    if(String(r.seconds).trim()==='')throw Error((i+1)+'. konuşmanın başlangıç süresini gir.');
