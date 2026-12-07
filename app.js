@@ -3,7 +3,33 @@ const $=id=>document.getElementById(id);
 const c=$('stage'),a=$('audio'),v=$('video');let g=c.getContext('2d');
 let result,audioURL,videoURL,recording=false,busy=false,mode='idle',start=0,frame=0,originalMP3=null,dialogueCues=[],actorGaze=0,actorBlinkSeed=0,actorMouthShape=0;
 function status(s){$('status').textContent=s;}
-let dialogueRows=[{speaker:'A',text:'',manual:false,seconds:''},{speaker:'B',text:'',manual:false,seconds:''}];
+const agarPreset=[
+ ['A',"Hey! Did you know you can still get old skins in Agar.io?"],
+ ['B',"Really? I thought those skins were gone forever!"],
+ ['A',"Some skins are no longer available in the regular shop, but there's a way to bring them back."],
+ ['B',"Wait, you can actually get them again?"],
+ ['A',"Yes! You can use a special userscript with Tampermonkey."],
+ ['B',"How do I set it up?"],
+ ['A',"First, visit HaramBro and download the Tampermonkey IPA using the download option."],
+ ['B',"Got it. What should I do next?"],
+ ['A',"Open the Scripts section on HaramBro and find the Agar.io script."],
+ ['B',"Then I add it to Tampermonkey, right?"],
+ ['A',"Exactly. Add the script and make sure it's enabled."],
+ ['B',"And after that, I just open Agar.io?"],
+ ['A',"That's right! Go back to Agar.io and you'll see the special interface."],
+ ['B',"What can I do there?"],
+ ['A',"You can browse skins that are no longer listed in the regular shop."],
+ ['B',"Can I really purchase them, or can I only preview them?"],
+ ['A',"You can actually purchase them again! Select an old skin and open its purchase window."],
+ ['B',"That's amazing. Are there payment options?"],
+ ['A',"Yes. The available payment options appear in the purchase window."],
+ ['B',"So these are real purchase options, not just a visual preview?"],
+ ['A',"Exactly. The script brings back the option to purchase those classic skins."],
+ ['B',"Where can I find the download and the script?"],
+ ['A',"Visit HaramBro.com. You'll find the Tampermonkey IPA download and the Agar.io script there. Enjoy your classic skins!"]
+];
+const isAgarPreset=new URLSearchParams(location.search).get('preset')==='agar-old-skins';
+let dialogueRows=(isAgarPreset?agarPreset:[['A',''],['B','']]).map(([speaker,text])=>({speaker,text,manual:false,seconds:''}));
 function selectedCharacterName(speaker){
  const select=$(speaker==='B'?'characterB':'character');
  return (select.selectedOptions[0]?.textContent||'Karakter').split(' · ')[0].trim();
